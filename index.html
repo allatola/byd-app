@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<title>Consumo real</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <h1>Consumo real</h1>
+  <button id="abrir-ajustes" class="plano" type="button">Ajustes</button>
+</header>
+<main>
+  <p id="aviso" role="status" hidden></p>
+
+  <section id="ajustes" class="tarjeta" hidden>
+    <h2>Conectar con tu repositorio</h2>
+    <form id="formulario">
+      <label>Repositorio privado
+        <input id="repo" placeholder="usuario/byd-consumo" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>
+      <label>Token de GitHub
+        <input id="token" type="password" placeholder="github_pat_…" autocomplete="off" required></label>
+      <label>Batería (kWh)
+        <input id="capacidad" inputmode="decimal" value="60,5" required></label>
+      <label>Precio de la luz (€/kWh, opcional)
+        <input id="precio" inputmode="decimal" placeholder="0,15"></label>
+      <p class="nota">Se guarda solo en este dispositivo y solo se envía a GitHub.</p>
+      <button type="submit">Guardar y conectar</button>
+      <button id="ejemplo" class="plano" type="button">Ver un ejemplo</button>
+      <button id="olvidar" class="plano" type="button">Borrar mis datos de aquí</button>
+    </form>
+  </section>
+
+  <div id="panel" hidden>
+    <section class="tarjeta">
+      <div class="fila"><span id="soc" class="grande"></span><span id="autonomia"></span></div>
+      <div class="pila"><div id="nivel"></div></div>
+      <p id="estado" class="nota"></p>
+      <button id="leer" type="button">Leer el coche ahora</button>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Tu consumo</h2>
+      <div class="fila"><span><span id="real" class="grande"></span> kWh/100 km</span><span id="coste"></span></div>
+      <p id="origen" class="nota"></p>
+      <dl id="medias"></dl>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Real frente a BYD</h2>
+      <p class="leyenda"><i class="real"></i>Real del viaje <i class="byd"></i>BYD, últimos 50 km</p>
+      <div id="grafico"></div>
+      <p id="detalle" class="nota" aria-live="polite"></p>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Viajes</h2>
+      <ul id="viajes"></ul>
+      <p class="nota">El margen es de un punto de batería. Si cargas entre dos lecturas y el % final no sube, el consumo sale más bajo de lo real.</p>
+    </section>
+  </div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
