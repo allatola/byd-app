@@ -5,12 +5,13 @@ const ESTADO_EJEMPLO = {
   errores: { Mantenimiento: "Ejemplo" },
   secciones: {
     Estado: { hora: "2026-01-06T14:00:00+00:00", vacios: ["skylight"], datos: {
-      online_state: "ONLINE", vehicle_state: "OFF", elec_percent: 62, endurance_mileage: 290, total_mileage: 10215, temp_in_car: 18,
+      online_state: "ONLINE", vehicle_state: "OFF", elec_percent: 62, endurance_mileage: 290, total_mileage: 11896, temp_in_car: 18,
       left_front_tire_pressure: 2.5, right_front_tire_pressure: 2.5, left_rear_tire_pressure: 2.4, right_rear_tire_pressure: 2.5, tire_press_unit: "BAR",
       left_front_door: "CLOSED", trunk_lid: "CLOSED", left_front_door_lock: "LOCKED", left_front_window: "CLOSED", abs_warning: 0, srs: 0, braking_system: 0 } },
     Carga: { hora: "2026-01-06T14:00:00+00:00", vacios: [], datos: { soc: 62, charging_state: 15, connect_state: 0, wait_status: 0 } },
     "Consumo BYD": { hora: "2026-01-06T14:00:00+00:00", vacios: [], datos: {
-      "self_graph.energy_consumption": [15.2, 14.1, 13.9, 15.1], "cumulative_energy_consumption.avg_ev_consumption": 18.2, "nearest_energy_consumption.avg_ev_consumption": 15.1, "nearest_energy_consumption.ev_consumption": 7.55 } },
+      "self_graph.energy_consumption": [15.2, 14.1, 13.9, 15.1], "cumulative_energy_consumption.avg_ev_consumption": 18.2, "nearest_energy_consumption.avg_ev_consumption": 15.1, "nearest_energy_consumption.ev_consumption": 7.55,
+      "nearest_energy_consumption.drive_distribution": 78, "nearest_energy_consumption.air_distribution": 13, "nearest_energy_consumption.elect_distribution": 6, "nearest_energy_consumption.other_distribution": 3 } },
   },
 };
 
@@ -187,10 +188,13 @@ function pintarCoche(estado) {
   const filas = (s, prueba = () => true) => Object.entries(s.datos).filter(([k]) => NOMBRES[k] && !ocultos.test(k) && prueba(k)).map(([k, x]) => [NOMBRES[k], valorTexto(k, x, s.datos)]);
   const añadir = (titulo, s, f) => { if (f.length) caja.append(tarjeta(titulo, lista(f), nota(`Leído: ${fecha(s.hora)}`))); };
   if (S.Estado) {
+    caja.append(dibujoCoche(S.Estado));
     const grupo = (k) => GRUPOS.find(([, re]) => re.test(k))[0];
     for (const [g] of [GRUPOS[GRUPOS.length - 1], ...GRUPOS.slice(0, -1)]) añadir(g, S.Estado, filas(S.Estado, (k) => grupo(k) === g));
   } else caja.append(tarjeta("Estado del coche", nota("Neumáticos, puertas, temperatura y avisos llegarán cuando el coche responda. Prueba a leerlo con el coche encendido.")));
   for (const [n, s] of Object.entries(S)) if (n !== "Estado") añadir(n === "Carga" && S.Estado ? "Carga (nube de BYD)" : n, s, filas(s));
+  const reparto = [["Conducción", "drive"], ["Climatización", "air"], ["Electrónica", "elect"], ["Otros", "other"]].map(([n, k]) => [n, S["Consumo BYD"]?.datos[`nearest_energy_consumption.${k}_distribution`]]).filter(([, v]) => typeof v === "number");
+  if (reparto.some(([, v]) => v > 0)) caja.append(tarjeta("En qué se va la energía, según BYD", barras(reparto.map(([n, v]) => [n, v, `${num(v, 0)} %`]))));
   const fallos = Object.keys(estado.errores || {});
   if (fallos.length) caja.append(tarjeta("Sin respuesta en la última lectura", nota(`${fallos.join(", ")}. Si había un dato anterior, se muestra ese con su hora.`)));
   const d = crear("details"); d.append(crear("summary", "Todos los campos, sin traducir"));
@@ -212,5 +216,6 @@ for (const b of document.querySelectorAll("#pestanas button")) b.addEventListene
     x.setAttribute("aria-pressed", String(x === b));
     document.getElementById(`v-${x.dataset.vista}`).hidden = x !== b;
   }
+  for (const c of document.querySelectorAll(`#v-${b.dataset.vista} .lienzo`)) if (!c.anchoDibujado) dibujar(c);
   scrollTo(0, 0);
 });

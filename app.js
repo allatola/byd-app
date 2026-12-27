@@ -5,15 +5,22 @@ const CLAVE = "byd-consumo";
 const FLUJO = "lectura.yml";
 // En usuario.github.io/repositorio se deduce solo
 const REPO = `${location.hostname.split(".")[0]}/${location.pathname.split("/")[1]}`;
-const EJEMPLO = `hora_utc,soc,km,byd_kwh100,byd_kwh
-2026-01-05T08:00:00+00:00,90,10000,14.0,7.0
-2026-01-05T09:00:00+00:00,75,10040,13.8,6.9
-2026-01-05T12:00:00+00:00,75,10040,13.8,6.9
-2026-01-05T13:00:00+00:00,56,10100,14.6,7.3
-2026-01-06T07:00:00+00:00,100,10100,14.6,7.3
-2026-01-06T08:00:00+00:00,93,10125,12.9,6.45
-2026-01-06T12:00:00+00:00,93,10125,12.9,6.45
-2026-01-06T14:00:00+00:00,62,10215,15.1,7.55`;
+
+// Dos meses inventados para el botón «Ver un ejemplo»
+function lecturasEjemplo() {
+  const out = [], km = [12, 43, 8, 65, 24, 110, 18, 31, 52, 9, 78, 27, 15, 140, 36, 22], real = [21, 18, 24, 17, 19.5, 22, 20, 18.5, 17, 25, 21.5, 19];
+  let soc = 90, odo = 10000, t = Date.UTC(2025, 10, 10, 7);
+  const lee = (byd) => out.push({ hora_utc: new Date(t).toISOString(), soc, km: odo, byd_kwh100: byd, byd_kwh: byd / 2 });
+  lee(14);
+  for (let i = 0; i < 44; i++) {
+    const d = km[i % 16], c = real[i % 12] + i / 20, gasto = Math.max(1, Math.round(d * c / 60.5));
+    if (soc - gasto < 12) { t += 9 * 36e5; soc = i % 3 ? 80 : 100; lee(out[out.length - 1].byd_kwh100); }
+    t += 5 * 36e5; lee(out[out.length - 1].byd_kwh100);
+    t += (d / 60 + 0.2) * 36e5; soc -= gasto; odo += d; lee(Math.round((13 + (i * 7) % 5 * 0.6) * 10) / 10);
+    t += (i % 3 ? 17 : 26) * 36e5;
+  }
+  return out;
+}
 
 let cfg = null;
 let ejemplo = false;
@@ -28,15 +35,6 @@ function avisar(texto) {
 }
 
 // ---- Cálculo (igual que lector.py) ----
-function leerCsv(texto) {
-  const [cab, ...filas] = texto.trim().split(/\r?\n/);
-  const campos = cab.split(",");
-  return filas.filter(Boolean).map((f) => {
-    const v = f.split(",");
-    return Object.fromEntries(campos.map((c, i) => [c, c === "hora_utc" ? v[i] : v[i] ? Number(v[i]) : null]));
-  });
-}
-
 function viajes(ls) {
   const out = [];
   let abierto = null;
@@ -66,51 +64,6 @@ function media(vs, minimo, cap) {
 }
 
 // ---- Pantalla ----
-function nodo(tipo, atributos = {}, texto) {
-  const n = document.createElementNS("http://www.w3.org/2000/svg", tipo);
-  for (const [k, v] of Object.entries(atributos)) n.setAttribute(k, v);
-  if (texto !== undefined) n.textContent = texto;
-  return n;
-}
-
-function grafico(vs, cap) {
-  const caja = $("grafico"), datos = vs.filter((v) => v.gasto !== null).slice(-8);
-  caja.replaceChildren();
-  $("detalle").textContent = datos.length ? "Toca un viaje para ver sus cifras." : "Aparecerá con tu primer viaje.";
-  if (!datos.length) return;
-  const W = 340, H = 180, izq = 26, base = 156, alto = 140;
-  const valor = (v) => v.gasto * cap / v.km;
-  const paso = Math.max(...datos.flatMap((v) => [valor(v), v.fin.byd_kwh100 || 0])) > 40 ? 20 : 10;
-  const max = Math.ceil(Math.max(paso, ...datos.flatMap((v) => [valor(v), v.fin.byd_kwh100 || 0])) / paso) * paso;
-  const svg = nodo("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "Consumo por viaje en kWh/100 km" });
-  const y = (n) => base - n / max * alto;
-  for (let n = 0; n <= max; n += paso) {
-    svg.append(nodo("line", { x1: izq, x2: W, y1: y(n), y2: y(n), class: n ? "rejilla" : "eje" }),
-      nodo("text", { x: izq - 5, y: y(n) + 4, "text-anchor": "end" }, n));
-  }
-  const ancho = (W - izq) / datos.length, barra = Math.min(16, ancho / 2 - 4);
-  const columna = (x, n, clase) => {
-    const h = base - y(n), r = Math.min(4, h);
-    return nodo("path", { class: clase, d: `M${x},${base}v${-(h - r)}q0,${-r} ${r},${-r}h${barra - 2 * r}q${r},0 ${r},${r}v${h - r}z` });
-  };
-  datos.forEach((v, i) => {
-    const x0 = izq + i * ancho, c = x0 + ancho / 2, real = valor(v), byd = v.fin.byd_kwh100;
-    const texto = `${fecha(v.fin.hora_utc)}: real ${num(real)}` + (byd === null ? "" : `, BYD ${num(byd)}`) + ` kWh/100 km (${num(v.km, 0)} km)`;
-    const zona = nodo("rect", { x: x0, y: 0, width: ancho, height: H, class: "zona", tabindex: 0, role: "button", "aria-label": texto });
-    const ver = () => {
-      svg.querySelectorAll(".activa").forEach((n) => n.classList.remove("activa"));
-      zona.classList.add("activa");
-      $("detalle").textContent = texto;
-    };
-    ["click", "focus", "mouseenter"].forEach((e) => zona.addEventListener(e, ver));
-    if (real > 0) svg.append(columna(c - barra - 1, real, "real"));
-    if (byd > 0) svg.append(columna(c + 1, byd, "byd"));
-    svg.append(nodo("text", { x: c, y: H - 8, "text-anchor": "middle" },
-      new Date(v.fin.hora_utc).toLocaleDateString("es-ES", { day: "numeric", month: "numeric" })), zona);
-  });
-  caja.append(svg);
-}
-
 function pintar(ls, cap, precio, estado) {
   if (!ls.length) { $("panel").hidden = true; return avisar("Aún no hay lecturas guardadas."); }
   const u = ls[ls.length - 1], vs = viajes(ls), validos = vs.filter((v) => v.gasto !== null);
@@ -118,18 +71,18 @@ function pintar(ls, cap, precio, estado) {
   const ref = media(vs, 100, cap) || (kmTotal > 0 ? media(vs, kmTotal, cap) : null);
   const util = ref && ref.valor > 0;
   $("soc").textContent = `${num(u.soc, 0)} %`;
-  $("nivel").style.width = `${Math.min(100, Math.max(0, u.soc))}%`;
+  celdas($("celdas"), Math.min(100, Math.max(0, u.soc)));
   $("autonomia").textContent = util ? `≈ ${num(u.soc * cap / ref.valor, 0)} km reales` : "";
-  $("estado").textContent = `${num(u.km, 0)} km · dato del coche: ${fecha(u.hora_utc)}`;
+  const cifras = (caja, filas) => caja.replaceChildren(...filas.map(([a, b]) => { const d = crear("div"); d.append(crear("dt", a), crear("dd", b)); return d; }));
+  cifras($("datos"), [["Kilometraje", `${num(u.km, 0)} km`], ["Energía", `${num(u.soc * cap / 100)} kWh`], ["Con el 100 %", util ? `${num(100 * cap / ref.valor, 0)} km` : "–"]]);
+  $("estado").textContent = `Dato del coche: ${fecha(u.hora_utc)}`;
   $("real").textContent = util ? num(ref.valor) : "–";
   $("coste").textContent = util && precio > 0 ? `${num(ref.valor * precio, 2)} €/100 km` : "";
   $("origen").textContent = util ? `Calculado con tus últimos ${num(ref.km, 0)} km y el % de batería gastado.` : "Hacen falta dos lecturas con un viaje entre ellas.";
-  $("medias").replaceChildren(...[50, 100, 500].map((n) => {
-    const d = document.createElement("div"), t = document.createElement("dt"), v = document.createElement("dd"), m = media(vs, n, cap);
-    t.textContent = `${n} km`; v.textContent = m ? num(m.valor) : "–";
-    d.append(t, v); return d;
-  }));
-  grafico(vs, cap);
+  cifras($("medias"), [50, 100, 500].map((n) => { const m = media(vs, n, cap); return [`Últimos ${n} km`, m ? num(m.valor) : "–"]; }));
+  const total = estado?.secciones?.["Consumo BYD"]?.datos["cumulative_energy_consumption.avg_ev_consumption"];
+  const comparar = [...(util ? [["Tu consumo real", ref.valor, num(ref.valor), "real"]] : []), ...(u.byd_kwh100 > 0 ? [["BYD, últimos 50 km", u.byd_kwh100, num(u.byd_kwh100), "byd"]] : []), ...(total > 0 ? [["BYD, media de toda la vida", total, num(total), "byd"]] : [])];
+  $("comparar").replaceChildren(...(comparar.length > 1 ? [barras(comparar)] : []));
   $("viajes").replaceChildren(...[...vs].reverse().slice(0, 50).map((v) => {
     const li = document.createElement("li"), f = document.createElement("div"), a = document.createElement("strong"), b = document.createElement("span"), p = document.createElement("p");
     f.className = "fila"; p.className = "nota";
@@ -145,6 +98,11 @@ function pintar(ls, cap, precio, estado) {
   if (!vs.length) $("viajes").textContent = "Todavía no hay viajes.";
   pintarDetalle(ls, vs, cap, precio, estado, ref);
   $("panel").hidden = false;
+  graficoBateria(ls);
+  graficoViajes(vs, cap, ref);
+  graficoActividad(vs, cap, precio);
+  graficoDistancia(vs, cap, ref);
+  planificador(u.soc, cap, precio, ref);
 }
 
 // ---- GitHub ----
@@ -218,9 +176,9 @@ function mostrarAjustes(si) { $("ajustes").hidden = !si; }
 $("abrir-ajustes").addEventListener("click", () => mostrarAjustes($("ajustes").hidden));
 $("leer").addEventListener("click", leerCoche);
 $("ejemplo").addEventListener("click", () => {
-  ejemplo = true; mostrarAjustes(false);
+  ejemplo = true; vista.previsto = null; mostrarAjustes(false);
   avisar("Datos de ejemplo, no son de tu coche.");
-  pintar(leerCsv(EJEMPLO), 60.5, 0.15, ESTADO_EJEMPLO);
+  pintar(lecturasEjemplo(), 60.5, 0.15, ESTADO_EJEMPLO);
 });
 $("olvidar").addEventListener("click", () => { localStorage.removeItem(CLAVE); location.reload(); });
 $("crear").addEventListener("click", async () => {
@@ -237,7 +195,7 @@ $("formulario").addEventListener("submit", async (ev) => {
   if (!(capacidad > 10 && capacidad < 200)) return avisar("Revisa la capacidad de la batería.");
   if (!(precio >= 0)) return avisar("Revisa el precio de la luz.");
   cfg = { clave, token: $("token").value.trim(), capacidad, precio };
-  ejemplo = false; avisar("");
+  ejemplo = false; vista.previsto = null; avisar("");
   try {
     await actualizar();
     localStorage.setItem(CLAVE, JSON.stringify(cfg));

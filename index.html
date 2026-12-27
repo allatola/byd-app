@@ -6,13 +6,13 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#edf1f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1115" media="(prefers-color-scheme: dark)">
 <title>Consumo real</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono.png">
 <link rel="apple-touch-icon" href="icono.png">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=3">
 </head>
 <body>
 <header>
@@ -44,52 +44,79 @@
 
   <div id="panel" hidden>
     <nav id="pestanas" aria-label="Secciones">
-      <button type="button" data-vista="resumen" aria-pressed="true">Resumen</button>
-      <button type="button" data-vista="consumo" aria-pressed="false">Consumo</button>
-      <button type="button" data-vista="viaje" aria-pressed="false">Viajes</button>
-      <button type="button" data-vista="coche" aria-pressed="false">Coche</button>
+      <button type="button" data-vista="resumen" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2"/></svg>Resumen</button>
+      <button type="button" data-vista="consumo" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></svg>Consumo</button>
+      <button type="button" data-vista="viaje" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg>Viajes</button>
+      <button type="button" data-vista="coche" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M6 16v2M18 16v2M7.5 14h.01M16.5 14h.01"/></svg>Coche</button>
     </nav>
-    <div id="v-resumen">
-    <section class="tarjeta">
-      <div class="fila"><span id="soc" class="grande"></span><span id="autonomia"></span></div>
-      <div class="pila"><div id="nivel"></div></div>
-      <p id="estado" class="nota"></p>
-      <button id="leer" type="button">Leer el coche ahora</button>
-    </section>
 
-    <section class="tarjeta">
-      <h2>Tu consumo</h2>
-      <div class="fila"><span><span id="real" class="grande"></span> kWh/100 km</span><span id="coste"></span></div>
-      <p id="origen" class="nota"></p>
-      <dl id="medias" class="tres"></dl>
-    </section>
+    <div id="v-resumen" class="vista">
+      <section class="tarjeta portada">
+        <div class="fila"><span id="soc" class="grande"></span><span id="autonomia"></span></div>
+        <div id="celdas"></div>
+        <dl id="datos" class="tres"></dl>
+        <p id="estado" class="nota"></p>
+        <button id="leer" type="button">Leer el coche ahora</button>
+      </section>
+      <section class="tarjeta">
+        <h2>Tu consumo</h2>
+        <div class="fila"><span><span id="real" class="grande"></span> kWh/100 km</span><span id="coste"></span></div>
+        <p id="origen" class="nota"></p>
+        <div id="comparar"></div>
+        <dl id="medias" class="tres"></dl>
+      </section>
+      <section id="t-plan" class="tarjeta" hidden>
+        <h2>¿Llego con esta batería?</h2>
+        <label><span class="fila">Distancia <b id="plan-km-v"></b></span>
+          <input id="plan-km" type="range" min="5" max="400" step="5"></label>
+        <label><span class="fila">Consumo previsto <b id="plan-consumo-v"></b></span>
+          <input id="plan-consumo" type="range" min="10" max="35" step="0.5"></label>
+        <div id="plan-celdas"></div>
+        <p id="plan-res" aria-live="polite"></p>
+        <p id="plan-nota" class="nota"></p>
+      </section>
+      <section class="tarjeta">
+        <h2>Batería</h2>
+        <div id="c-bateria"></div>
+        <div id="g-bateria"></div>
+        <p class="nota">Cada punto es una lectura. Pasa el dedo para verlas.</p>
+      </section>
     </div>
 
-    <div id="v-consumo" hidden>
-
-    <section class="tarjeta">
-      <h2>Real frente a BYD</h2>
-      <p class="leyenda"><i class="real"></i>Real del viaje <i class="byd"></i>BYD, últimos 50 km</p>
-      <div id="grafico"></div>
-      <p id="detalle" class="nota" aria-live="polite"></p>
-    </section>
-    <div id="calculos"></div>
+    <div id="v-consumo" class="vista" hidden>
+      <section class="tarjeta">
+        <h2>Consumo de cada viaje</h2>
+        <div id="c-viajes"></div>
+        <div id="grafico"></div>
+        <p class="nota">En kWh/100 km. Toca un viaje para ver sus cifras, o la leyenda para ocultar una serie.</p>
+      </section>
+      <section class="tarjeta">
+        <h2>Actividad</h2>
+        <div id="c-actividad"></div>
+        <div id="g-actividad"></div>
+      </section>
+      <section id="t-distancia" class="tarjeta" hidden>
+        <h2>¿Gastas más en viajes cortos?</h2>
+        <div id="g-distancia"></div>
+        <p class="nota">Cada punto es un viaje de 5 km o más, en kWh/100 km. La línea es tu media. Cuanto más corto es el viaje, mayor es el margen de error.</p>
+      </section>
+      <div id="calculos"></div>
     </div>
 
-    <div id="v-viaje" hidden>
-
-    <section class="tarjeta">
-      <h2>Viajes</h2>
-      <ul id="viajes"></ul>
-      <p class="nota">El margen es de un punto de batería. Si cargas entre dos lecturas y el % final no sube, el consumo sale más bajo de lo real.</p>
-    </section>
-    <div id="cargas"></div>
+    <div id="v-viaje" class="vista" hidden>
+      <section class="tarjeta">
+        <h2>Viajes</h2>
+        <ul id="viajes"></ul>
+        <p class="nota">El margen es de un punto de batería. Si cargas entre dos lecturas y el % final no sube, el consumo sale más bajo de lo real.</p>
+      </section>
+      <div id="cargas"></div>
     </div>
 
-    <div id="v-coche" hidden></div>
+    <div id="v-coche" class="vista" hidden></div>
   </div>
 </main>
-<script src="detalle.js"></script>
-<script src="app.js"></script>
+<script src="graficos.js?v=3"></script>
+<script src="detalle.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
