@@ -41,6 +41,13 @@
   </section>
 
   <div id="panel" hidden>
+    <nav id="pestanas" aria-label="Secciones">
+      <button type="button" data-vista="resumen" aria-pressed="true">Resumen</button>
+      <button type="button" data-vista="consumo" aria-pressed="false">Consumo</button>
+      <button type="button" data-vista="viaje" aria-pressed="false">Viajes</button>
+      <button type="button" data-vista="coche" aria-pressed="false">Coche</button>
+    </nav>
+    <div id="v-resumen">
     <section class="tarjeta">
       <div class="fila"><span id="soc" class="grande"></span><span id="autonomia"></span></div>
       <div class="pila"><div id="nivel"></div></div>
@@ -52,8 +59,11 @@
       <h2>Tu consumo</h2>
       <div class="fila"><span><span id="real" class="grande"></span> kWh/100 km</span><span id="coste"></span></div>
       <p id="origen" class="nota"></p>
-      <dl id="medias"></dl>
+      <dl id="medias" class="tres"></dl>
     </section>
+    </div>
+
+    <div id="v-consumo" hidden>
 
     <section class="tarjeta">
       <h2>Real frente a BYD</h2>
@@ -61,14 +71,23 @@
       <div id="grafico"></div>
       <p id="detalle" class="nota" aria-live="polite"></p>
     </section>
+    <div id="calculos"></div>
+    </div>
+
+    <div id="v-viaje" hidden>
 
     <section class="tarjeta">
       <h2>Viajes</h2>
       <ul id="viajes"></ul>
       <p class="nota">El margen es de un punto de batería. Si cargas entre dos lecturas y el % final no sube, el consumo sale más bajo de lo real.</p>
     </section>
+    <div id="cargas"></div>
+    </div>
+
+    <div id="v-coche" hidden></div>
   </div>
 </main>
+<script src="detalle.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

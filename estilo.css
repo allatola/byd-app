@@ -27,9 +27,23 @@ header button.plano { width: auto; padding: 0 4px; }
 :focus-visible { outline: 3px solid var(--real); outline-offset: 2px; }
 label { display: block; margin: 0 0 12px; font-size: 14px; }
 input { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding: 8px 12px; font: inherit; font-size: 16px; color: var(--tinta); background: var(--fondo); border: 1px solid var(--eje); border-radius: 10px; }
-dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 0; }
-dt { font-size: 13px; color: var(--tinta2); }
-dd { margin: 0; font-size: 20px; font-weight: 600; }
+dl { margin: 0; }
+dl.tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 0; }
+.tres dt { font-size: 13px; color: var(--tinta2); }
+.tres dd { margin: 0; font-size: 20px; font-weight: 600; }
+.lista div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-top: 1px solid var(--linea); }
+.lista div:first-child { border-top: 0; }
+.lista dt { color: var(--tinta2); overflow-wrap: anywhere; }
+.lista dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; position: sticky; top: 0; z-index: 1; background: var(--fondo); padding: 8px 0; }
+nav button { min-height: 44px; padding: 0 2px; font-size: 14px; background: var(--carta); color: var(--tinta); border: 1px solid var(--linea); }
+nav button[aria-pressed="true"] { background: var(--boton); color: #fff; border-color: var(--boton); }
+summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.tabla { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 7px 4px; text-align: right; border-top: 1px solid var(--linea); white-space: nowrap; }
+th { color: var(--tinta2); font-weight: 500; border: 0; }
+th:first-child, td:first-child { text-align: left; }
 .leyenda { font-size: 13px; color: var(--tinta2); margin: 0 0 8px; }
 .leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
 .leyenda i.byd { margin-left: 14px; }

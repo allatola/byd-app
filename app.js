@@ -109,7 +109,7 @@ function grafico(vs, cap) {
   caja.append(svg);
 }
 
-function pintar(ls, cap, precio) {
+function pintar(ls, cap, precio, estado) {
   if (!ls.length) { $("panel").hidden = true; return avisar("Aún no hay lecturas guardadas."); }
   const u = ls[ls.length - 1], vs = viajes(ls), validos = vs.filter((v) => v.gasto !== null);
   const kmTotal = validos.reduce((s, v) => s + v.km, 0);
@@ -141,6 +141,7 @@ function pintar(ls, cap, precio) {
     f.append(a, b); li.append(f, p); return li;
   }));
   if (!vs.length) $("viajes").textContent = "Todavía no hay viajes.";
+  pintarDetalle(ls, vs, cap, precio, estado, ref);
   $("panel").hidden = false;
 }
 
@@ -163,7 +164,9 @@ async function api(ruta, opciones = {}, acepta = "application/vnd.github+json") 
 
 async function actualizar() {
   const r = await api("/contents/lecturas.csv", {}, "application/vnd.github.raw+json");
-  pintar(leerCsv(await r.text()), cfg.capacidad, cfg.precio);
+  let estado = null;
+  try { estado = await (await api("/contents/estado.json", {}, "application/vnd.github.raw+json")).json(); } catch { /* aún no existe */ }
+  pintar(leerCsv(await r.text()), cfg.capacidad, cfg.precio, estado);
 }
 
 const ultimaEjecucion = async () =>
@@ -172,7 +175,7 @@ const ultimaEjecucion = async () =>
 async function leerCoche() {
   if (ejemplo) return avisar("Estás viendo un ejemplo. Conecta tu repositorio en Ajustes.");
   const boton = $("leer");
-  boton.disabled = true; boton.textContent = "Leyendo… (alrededor de 1 min)"; avisar("");
+  boton.disabled = true; boton.textContent = "Leyendo… (de 1 a 2 min)"; avisar("");
   try {
     const antes = (await ultimaEjecucion())?.id;
     const rama = (await (await api("")).json()).default_branch;
@@ -199,7 +202,7 @@ $("leer").addEventListener("click", leerCoche);
 $("ejemplo").addEventListener("click", () => {
   ejemplo = true; mostrarAjustes(false);
   avisar("Datos de ejemplo, no son de tu coche.");
-  pintar(leerCsv(EJEMPLO), 60.5, 0.15);
+  pintar(leerCsv(EJEMPLO), 60.5, 0.15, ESTADO_EJEMPLO);
 });
 $("olvidar").addEventListener("click", () => { localStorage.removeItem(CLAVE); location.reload(); });
 $("formulario").addEventListener("submit", async (ev) => {
