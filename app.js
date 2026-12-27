@@ -35,7 +35,8 @@ function avisar(texto) {
 }
 
 // ---- Cálculo (igual que lector.py) ----
-function viajes(ls) {
+// cortes: horas de lecturas donde un trayecto termina siempre
+function viajes(ls, cortes = new Set()) {
   const out = [];
   let abierto = null;
   for (let i = 1; i < ls.length; i++) {
@@ -49,6 +50,7 @@ function viajes(ls) {
       abierto = { ini: a, fin: b, km, gasto };
       out.push(abierto);
     }
+    if (cortes.has(b.hora_utc)) abierto = null;
   }
   return out;
 }
@@ -64,9 +66,13 @@ function media(vs, minimo, cap) {
 }
 
 // ---- Pantalla ----
+let ultimo = null;
+const repintar = () => pintar(...ultimo);
+
 function pintar(ls, cap, precio, estado) {
+  ultimo = [ls, cap, precio, estado];
   if (!ls.length) { $("panel").hidden = true; return avisar("Aún no hay lecturas guardadas."); }
-  const u = ls[ls.length - 1], vs = viajes(ls), validos = vs.filter((v) => v.gasto !== null);
+  const u = ls[ls.length - 1], rs = ejemplo ? [] : leerRegistros(), vs = conRegistros(viajes(ls, cortes(rs)), rs, cap), validos = vs.filter((v) => v.gasto !== null);
   const kmTotal = validos.reduce((s, v) => s + v.km, 0);
   const ref = media(vs, 100, cap) || (kmTotal > 0 ? media(vs, kmTotal, cap) : null);
   const util = ref && ref.valor > 0;
@@ -78,7 +84,7 @@ function pintar(ls, cap, precio, estado) {
   $("estado").textContent = `Dato del coche: ${fecha(u.hora_utc)}`;
   $("real").textContent = util ? num(ref.valor) : "–";
   $("coste").textContent = util && precio > 0 ? `${num(ref.valor * precio, 2)} €/100 km` : "";
-  $("origen").textContent = util ? `Calculado con tus últimos ${num(ref.km, 0)} km y el % de batería gastado.` : "Hacen falta dos lecturas con un viaje entre ellas.";
+  $("origen").textContent = util ? `Calculado con tus últimos ${num(ref.km, 0)} km${validos.some((v) => v.manual) ? ", el % de batería y lo que has apuntado" : " y el % de batería gastado"}.` : "Hacen falta dos lecturas con un viaje entre ellas.";
   cifras($("medias"), [50, 100, 500].map((n) => { const m = media(vs, n, cap); return [`Últimos ${n} km`, m ? num(m.valor) : "–"]; }));
   const total = estado?.secciones?.["Consumo BYD"]?.datos["cumulative_energy_consumption.avg_ev_consumption"];
   const comparar = [...(util ? [["Tu consumo real", ref.valor, num(ref.valor), "real"]] : []), ...(u.byd_kwh100 > 0 ? [["BYD, últimos 50 km", u.byd_kwh100, num(u.byd_kwh100), "byd"]] : []), ...(total > 0 ? [["BYD, media de toda la vida", total, num(total), "byd"]] : [])];
@@ -87,13 +93,18 @@ function pintar(ls, cap, precio, estado) {
     const li = document.createElement("li"), f = document.createElement("div"), a = document.createElement("strong"), b = document.createElement("span"), p = document.createElement("p");
     f.className = "fila"; p.className = "nota";
     b.textContent = `${num(v.km, 0)} km`;
-    p.textContent = `${fecha(v.fin.hora_utc)} · ${num(v.ini.soc, 0)} → ${num(v.fin.soc, 0)} %`;
+    p.textContent = fecha(v.fin.hora_utc) + (v.manual ? " · Apuntado a mano" : v.resto ? " · Resto del tramo" : ` · ${num(v.ini.soc, 0)} → ${num(v.fin.soc, 0)} %`);
     if (v.gasto === null) a.textContent = "Carga intermedia";
     else {
       a.textContent = `${num(v.gasto * cap / v.km)} kWh/100 km`;
-      p.textContent += ` · ${num(v.gasto * cap / 100)} kWh · margen ±${num(cap / v.km)}`;
+      p.textContent += ` · ${num(v.gasto * cap / 100)} kWh${v.manual ? "" : ` · margen${margen(v, cap)}`}`;
     }
-    f.append(a, b); li.append(f, p); return li;
+    f.append(a, b); li.append(f, p);
+    if (v.manual) {
+      const x = crear("button", "Borrar este registro", "plano corto");
+      x.type = "button"; x.addEventListener("click", () => borrarRegistro(v.manual.id)); li.append(x);
+    }
+    return li;
   }));
   if (!vs.length) $("viajes").textContent = "Todavía no hay viajes.";
   pintarDetalle(ls, vs, cap, precio, estado, ref);
@@ -103,6 +114,7 @@ function pintar(ls, cap, precio, estado) {
   graficoActividad(vs, cap, precio);
   graficoDistancia(vs, cap, ref);
   planificador(u.soc, cap, precio, ref);
+  prepararRegistro(ls, cap);
 }
 
 // ---- GitHub ----
@@ -180,7 +192,11 @@ $("ejemplo").addEventListener("click", () => {
   avisar("Datos de ejemplo, no son de tu coche.");
   pintar(lecturasEjemplo(), 60.5, 0.15, ESTADO_EJEMPLO);
 });
-$("olvidar").addEventListener("click", () => { localStorage.removeItem(CLAVE); location.reload(); });
+$("olvidar").addEventListener("click", () => {
+  const n = leerRegistros().length;
+  if (n && !confirm(`También se borrarán ${n} trayectos apuntados a mano. No se pueden recuperar.`)) return;
+  localStorage.removeItem(CLAVE); localStorage.removeItem(REGISTROS); location.reload();
+});
 $("crear").addEventListener("click", async () => {
   const letras = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", clave = [];
   while (clave.length < 28) for (const n of crypto.getRandomValues(new Uint8Array(40))) if (n < 224 && clave.length < 28) clave.push(letras[n % 56]);

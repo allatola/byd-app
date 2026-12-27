@@ -147,8 +147,8 @@ function graficoViajes(vs, cap, ref) {
       if (vista.byd && byd > 0) svg.append(columna(dos ? m + 1 : m - w / 2, base, w, base - y(byd), "byd", i));
       if ((datos.length - 1 - i) % cada === 0) svg.append(nodo("text", { x: Math.min(m, W - 20), y: H - 8, "text-anchor": "middle" }, diaCorto(v.fin.hora_utc)));
       zonaActiva(svg, zona, () => g.ver(m, y(Math.max(vista.real ? real : 0, vista.byd ? byd || 0 : 0)), fecha(v.fin.hora_utc), [
-        ["real", "Real", `${num(real)} ±${num(cap / v.km)}`], ...(byd === null ? [] : [["byd", "BYD", num(byd)]]),
-        ["", "Distancia", `${num(v.km, 0)} km`], ["", "Batería", `${num(v.ini.soc, 0)} → ${num(v.fin.soc, 0)} %`], ["", "Energía", `${num(v.gasto * cap / 100)} kWh`]]), g.quitar);
+        ["real", "Real", `${num(real)}${margen(v, cap)}`], ...(byd === null ? [] : [["byd", "BYD", num(byd)]]),
+        ["", "Distancia", `${num(v.km, 0)} km`], ...(v.manual ? [["", "Origen", "Apuntado"]] : v.resto ? [["", "Origen", "Resto del tramo"]] : [["", "Batería", `${num(v.ini.soc, 0)} → ${num(v.fin.soc, 0)} %`]]), ["", "Energía", `${num(v.gasto * cap / 100)} kWh`]]), g.quitar);
     });
     if (ref && ref.valor > 0) svg.append(nodo("line", { x1: izq, x2: W, y1: y(ref.valor), y2: y(ref.valor), class: "media" }));
     c.prepend(svg);
@@ -277,7 +277,7 @@ function graficoDistancia(vs, cap, ref) {
       const p = nodo("circle", { cx: x(v.km), cy: y(n), r: 5, class: "burbuja" });
       const zona = nodo("circle", { cx: x(v.km), cy: y(n), r: 14, class: "zona", tabindex: 0, role: "button", "aria-label": `${num(v.km, 0)} km a ${num(n)} kWh/100 km, ${fecha(v.fin.hora_utc)}` });
       svg.append(p, zona);
-      zonaActiva(svg, zona, () => g.ver(x(v.km), y(n), fecha(v.fin.hora_utc), [["", "Distancia", `${num(v.km, 0)} km`], ["real", "Consumo", `${num(n)} ±${num(cap / v.km)}`]]), g.quitar);
+      zonaActiva(svg, zona, () => g.ver(x(v.km), y(n), fecha(v.fin.hora_utc), [["", "Distancia", `${num(v.km, 0)} km`], ["real", "Consumo", `${num(n)}${margen(v, cap)}`]]), g.quitar);
     }
     c.prepend(svg);
   });

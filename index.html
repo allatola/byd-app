@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono.png">
 <link rel="apple-touch-icon" href="icono.png">
-<link rel="stylesheet" href="estilo.css?v=3">
+<link rel="stylesheet" href="estilo.css?v=4">
 </head>
 <body>
 <header>
@@ -57,6 +57,7 @@
         <dl id="datos" class="tres"></dl>
         <p id="estado" class="nota"></p>
         <button id="leer" type="button">Leer el coche ahora</button>
+        <button id="apuntar" type="button">Apuntar el último trayecto</button>
       </section>
       <section class="tarjeta">
         <h2>Tu consumo</h2>
@@ -105,6 +106,24 @@
 
     <div id="v-viaje" class="vista" hidden>
       <section class="tarjeta">
+        <h2>Apuntar un trayecto</h2>
+        <p class="nota">Al apagar el coche, copia aquí los km y los kWh del trayecto. Se usarán en lugar del % de batería.</p>
+        <form id="registro">
+          <div class="dos">
+            <label>Distancia (km)
+              <input id="reg-km" inputmode="decimal" autocomplete="off" placeholder="43" required></label>
+            <label>Energía (kWh)
+              <input id="reg-kwh" inputmode="decimal" autocomplete="off" placeholder="10,9" required></label>
+          </div>
+          <label>Trayecto
+            <select id="reg-cual"></select></label>
+          <p id="reg-res" aria-live="polite"></p>
+          <p id="reg-nota" class="nota" aria-live="polite"></p>
+          <button type="submit">Guardar y recalcular</button>
+        </form>
+        <p class="nota">Se guarda solo en este dispositivo.</p>
+      </section>
+      <section class="tarjeta">
         <h2>Viajes</h2>
         <ul id="viajes"></ul>
         <p class="nota">El margen es de un punto de batería. Si cargas entre dos lecturas y el % final no sube, el consumo sale más bajo de lo real.</p>
@@ -115,8 +134,9 @@
     <div id="v-coche" class="vista" hidden></div>
   </div>
 </main>
-<script src="graficos.js?v=3"></script>
-<script src="detalle.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="graficos.js?v=4"></script>
+<script src="detalle.js?v=4"></script>
+<script src="registro.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
