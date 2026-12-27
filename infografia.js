@@ -123,17 +123,17 @@ function calculadoraCarga(S, soc, cap, precio) {
     vista.objetivo = Number(rango.value); val.textContent = `${vista.objetivo} %`;
     dia.replaceChildren(); barra.replaceChildren(tramo(soc, Math.max(soc, vista.objetivo), "carga"));
     if (vista.objetivo <= soc) { res.textContent = "Ya tienes esa batería"; detalle.textContent = ""; return; }
-    const rapida = vista.potencia > 22, ef = rapida ? 0.95 : 0.9, kwh = (vista.objetivo - soc) * cap / 100, h = kwh / (vista.potencia * ef), min = Math.round(h * 60);
+    const rapida = vista.potencia > 22, ef = rapida ? 1 : 0.9, kwh = (vista.objetivo - soc) * cap / 100, h = kwh / (rapida ? KW_RAPIDA : vista.potencia * ef), min = Math.round(h * 60);
     const ahora = new Date(), ini = hora && vista.inicio === "programada" ? Number(hora.slice(0, 2)) + Number(hora.slice(3)) / 60 : ahora.getHours() + ahora.getMinutes() / 60;
     const reloj = (x) => { const m = Math.round(x * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
     res.textContent = min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
     const fin = ini + h;
     for (const [a, b] of h >= 24 ? [[0, 24]] : fin > 24 ? [[ini, 24], [0, fin - 24]] : [[ini, fin]]) { const s = crear("div"); s.style.left = `${a / 24 * 100}%`; s.style.width = `${Math.max(0.8, (b - a) / 24 * 100)}%`; dia.append(s); }
     detalle.textContent = `De ${reloj(ini)} a ${reloj(fin)}${h >= 24 ? `, ${Math.floor(fin / 24)} día(s) después` : fin >= 24 ? " del día siguiente" : ""}. Entran ${num(kwh)} kWh en la batería` + (precio > 0 && !rapida ? ` y pagas unos ${num(kwh / ef * precio, 2)} €.` : ".")
-      + (rapida ? " Es el mínimo teórico: la carga rápida baja de potencia al llenarse, sobre todo desde el 80 %." : " Estimación con un 10 % de pérdidas.");
+      + (rapida ? ` Calculado a ${KW_RAPIDA} kW, la media entre el 10 y el 80 % según EV Database. Por encima del 80 %, o con la batería fría, tarda más.` : " Estimación con un 10 % de pérdidas.");
   };
   rango.oninput = pinta;
-  segmento(control, "Potencia", [[2.3, "2,3 kW"], [3.7, "3,7"], [7.4, "7,4"], [11, "11"], [88, "88"]], vista.potencia, (n) => { vista.potencia = n; pinta(); });
+  segmento(control, "Potencia", [[2.3, "2,3 kW"], [3.7, "3,7"], [7.4, "7,4"], [11, "11"], [88, "Rápida"]], vista.potencia, (n) => { vista.potencia = n; pinta(); });
   if (hora) segmento(control, "Inicio", [["programada", `A las ${hora}`], ["ahora", "Ahora"]], vista.inicio, (n) => { vista.inicio = n; pinta(); });
   pinta();
   return tarjeta("¿Cuánto tardo en cargar?", et, control, barra, res, dia, horas, detalle);

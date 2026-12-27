@@ -98,7 +98,17 @@ async def leer(correo, clave, pais):
         "soc": carga.soc, "km": total.total_mileage,
         "byd_kwh100": getattr(ultimos, "avg_ev_consumption", None),
         "byd_kwh": getattr(ultimos, "ev_consumption", None),
+        "extra": extras(estado["secciones"]),
     }, estado
+
+
+def extras(secciones):
+    """Datos que cambian y merece la pena conservar en cada lectura. Solo los que han llegado ahora."""
+    e, c = (secciones.get(n, {}).get("datos", {}) for n in ("Estado", "Clima"))
+    ruedas = [e.get(f"{r}_tire_pressure") for r in ("left_front", "right_front", "left_rear", "right_rear")]
+    x = {"temp": c.get("temp_out_car"), "interior": e.get("temp_in_car"), "autonomia": e.get("endurance_mileage"),
+         "ruedas": ruedas if None not in ruedas else None, "unidad": e.get("tire_press_unit")}
+    return {k: v for k, v in x.items() if v is not None}
 
 
 def derivar(clave, sal):

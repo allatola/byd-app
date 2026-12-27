@@ -162,6 +162,25 @@ i.modelo { background: var(--tinta2); }
 .trazo { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke: var(--byd); } .trazo.modelo { stroke: var(--tinta2); stroke-dasharray: 5 4; }
 .nudo { fill: var(--byd); stroke: var(--carta); stroke-width: 2; } .nudo.modelo { fill: var(--tinta2); }
 details h2 { margin-top: 16px; }
+h3 { font-size: 15px; margin: 18px 0 0; }
+.frase { font-weight: 650; margin: 0 0 4px; }
+.pista .ref { background: var(--eje); }
+.fichas + .nota, .fichas + ul { margin-top: 14px; }
+.formula { display: flex; align-items: center; gap: 4px; margin: 4px 0 18px; }
+.formula div { flex: 1; min-width: 0; text-align: center; background: var(--fondo); border-radius: 12px; padding: 10px 2px; }
+.formula b { display: block; font-size: 18px; } .formula span { font-size: 12px; color: var(--tinta2); }
+.formula .igual { background: var(--boton); color: #fff; } .formula .igual span { color: #fff; }
+.formula .op { width: auto; height: auto; margin: 0; font-style: normal; color: var(--tinta2); }
+.via { stroke: var(--real); stroke-width: 5; stroke-linecap: round; } .extremo { fill: var(--tinta); stroke: var(--carta); stroke-width: 3; }
+.parada { fill: var(--carga); stroke: var(--carta); stroke-width: 2; } .rayo { fill: #fff; }
+.dia-n { cursor: default; } .dia-n[role] { cursor: pointer; } .dia-n:focus { outline: none; } .dia-n.activa { stroke: var(--tinta); stroke-width: 2; }
+.n0 { fill: var(--linea); background: var(--linea); } .n1, .n2, .n3, .n4 { fill: var(--real); background: var(--real); }
+.n1 { opacity: .3; } .n2 { opacity: .52; } .n3 { opacity: .76; }
+.leyenda.cal { gap: 4px; margin: 4px 0 0; } .cal i { width: 14px; height: 14px; margin: 0; }
+.odometro { display: flex; gap: 5px; margin-bottom: 16px; }
+.odometro span { flex: 1; max-width: 54px; text-align: center; font-size: 32px; font-weight: 700; line-height: 1.7; color: #fff; background: var(--noche); border-radius: 9px; font-variant-numeric: tabular-nums; }
+.mini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .mini b { display: block; font-size: 22px; line-height: 1.2; } .mini span { display: block; font-size: 13px; color: var(--tinta2); }
+.mini svg { display: block; width: 100%; margin: 4px 0; } .mini .trazo { stroke: var(--real); }
 
 ul { list-style: none; margin: 0; padding: 0; }
 li { padding: 12px 0; border-top: 1px solid var(--linea); }

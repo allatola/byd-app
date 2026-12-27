@@ -114,8 +114,8 @@ function celdas(c, soc, llegada = soc) {
 }
 
 // ---- Barras horizontales con su valor: [nombre, valor, texto, clase] ----
-function barras(filas) {
-  const max = Math.max(...filas.map((f) => f[1]), 0.001), caja = crear("div", undefined, "barras");
+function barras(filas, tope) {
+  const max = tope || Math.max(...filas.map((f) => f[1]), 0.001), caja = crear("div", undefined, "barras");
   for (const [n, v, texto, clase] of filas) {
     const d = crear("div"), cab = crear("p"), pista = crear("div", undefined, "pista"), b = crear("div", undefined, clase || "real");
     cab.append(crear("span", n), crear("b", texto));

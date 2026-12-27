@@ -150,42 +150,10 @@ function resumen(vs, cap) {
   return { n: vs.length, km, kwh, media: km ? kwh / km * 100 : 0 };
 }
 
-function pintarCalculos(ls, vs, cap, precio, ref) {
-  const ok = vs.filter((v) => v.gasto !== null), t = resumen(ok, cap), caja = $("calculos"), valor = (v) => v.gasto * cap / v.km;
-  caja.replaceChildren();
-  if (!t.km || !ref || !(ref.valor > 0)) { caja.append(tarjeta("Cálculos", nota("Aparecerán cuando haya un viaje entre dos lecturas."))); }
-  else {
-    const u = ls[ls.length - 1], alcance = (p) => `${num(p * cap / ref.valor, 0)} km`;
-    caja.append(tarjeta("Cómo se calcula", nota("kWh/100 km = % de batería gastado × capacidad ÷ km recorridos"),
-      lista([["Batería usada en el cálculo", `${num(cap)} kWh`], ["1 % de batería", `${num(cap / 100, 3)} kWh`], ["Km por cada 1 %", num(cap / ref.valor, 2)], ["Consumo de referencia", `${num(ref.valor)} kWh/100 km`], ["Margen de error", `±${num(cap / ref.km)} kWh/100 km`]])));
-    caja.append(tarjeta("Autonomía a tu consumo", lista([["Energía que queda", `${num(u.soc * cap / 100)} kWh`], [`Con el ${num(u.soc, 0)} % actual`, alcance(u.soc)], ["Hasta el 10 %", alcance(Math.max(0, u.soc - 10))], ["Del 100 al 0 %", alcance(100)], ["Del 80 al 10 %", alcance(70)]])));
-    const total = [["Viajes", num(t.n, 0)], ["Distancia", `${num(t.km, 0)} km`], ["Energía", `${num(t.kwh)} kWh`], ["Media", `${num(t.media)} kWh/100 km`], ["Eficiencia", `${num(t.km / t.kwh, 2)} km/kWh`]];
-    if (precio > 0) total.push(["Coste", `${num(t.kwh * precio, 2)} €`], ["Coste por km", `${num(t.kwh * precio / t.km, 3)} €`]);
-    const largos = ok.filter((v) => v.km >= 20 && v.gasto > 0).sort((a, b) => valor(a) - valor(b));
-    if (largos.length > 1) total.push(["Mejor viaje (20 km o más)", num(valor(largos[0]))], ["Peor viaje (20 km o más)", num(valor(largos[largos.length - 1]))]);
-    caja.append(tarjeta("Total registrado", lista(total), ...(precio > 0 ? [nota("El coste no incluye las pérdidas de carga, normalmente en torno a un 10 % en casa.")] : [])));
-    const tramos = [["Menos de 20 km", 0, 20], ["De 20 a 50 km", 20, 50], ["50 km o más", 50, Infinity]].map(([n, a, b]) => [n, resumen(ok.filter((v) => v.km >= a && v.km < b), cap)]).filter(([, r]) => r.n);
-    caja.append(tarjeta("Por distancia", tabla(["Viajes", "Nº", "km", "kWh/100"], tramos.map(([n, r]) => [n, num(r.n, 0), num(r.km, 0), num(r.media)]))));
-    const meses = new Map();
-    for (const v of ok) { const m = v.fin.hora_utc.slice(0, 7); meses.set(m, [...(meses.get(m) || []), v]); }
-    caja.append(tarjeta("Por mes", tabla(["Mes", "km", "kWh", "kWh/100", ...(precio > 0 ? ["€"] : [])], [...meses].reverse().map(([m, x]) => {
-      const r = resumen(x, cap); return [`${m.slice(5)}/${m.slice(0, 4)}`, num(r.km, 0), num(r.kwh), num(r.media), ...(precio > 0 ? [num(r.kwh * precio, 2)] : [])];
-    }))));
-    const comp = ok.filter((v) => v.km >= 40 && v.fin.byd_kwh100 > 0 && v.gasto > 0);
-    if (comp.length) {
-      const real = resumen(comp, cap).media, byd = comp.reduce((s, v) => s + v.fin.byd_kwh100 * v.km, 0) / comp.reduce((s, v) => s + v.km, 0), dif = (byd / real - 1) * 100;
-      caja.append(tarjeta("Desviación de BYD", lista([["Viajes comparados (40 km o más)", num(comp.length, 0)], ["Tu consumo real", num(real)], ["Lo que indica BYD", num(byd)], ["Diferencia", `${dif > 0 ? "+" : ""}${num(dif, 0)} %`]]), nota("BYD promedia los últimos 50 km, que no siempre coinciden con el viaje.")));
-    }
-  }
-  const p = parado(ls), filas = [["Batería perdida", `${num(p.pct, 0)} % (${num(p.pct * cap / 100)} kWh)`], ["Tiempo observado", `${num(p.horas, 0)} h`]];
-  if (p.horas >= 24) filas.push(["Pérdida diaria", `${num(p.pct / p.horas * 24, 2)} %`]);
-  caja.append(tarjeta("Consumo aparcado", lista(filas)));
-}
-
 function pintarCargas(ls, cap, precio) {
   const cs = cargas(ls), kwh = (c) => c.pct * cap / 100, total = cs.reduce((s, c) => s + kwh(c), 0);
   $("cargas").replaceChildren(tarjeta("Cargas detectadas", ...(cs.length ? [
-    lista([["Cargas", num(cs.length, 0)], ["Energía en la batería", `${num(total)} kWh`], ...(precio > 0 ? [["Coste, sin pérdidas", `${num(total * precio, 2)} €`]] : [])]),
+    fichas([["cable", num(cs.length, 0), cs.length === 1 ? "Carga" : "Cargas"], ["rayo", `${num(total)} kWh`, "En la batería"], ["pila", `+${num(total / cs.length / cap * 100, 0)} %`, "Por carga, de media"], ...(precio > 0 ? [["euro", `${num(total * precio, 2)} €`, "Coste, sin pérdidas"]] : [])]),
     [...cs].reverse().slice(0, 50).reduce((ul, c) => {
       const li = crear("li"), f = crear("div", undefined, "fila");
       f.append(crear("strong", `+${num(c.pct, 0)} %`), crear("span", `${num(kwh(c))} kWh${precio > 0 ? ` · ${num(kwh(c) * precio, 2)} €` : ""}`));
@@ -220,6 +188,7 @@ function pintarDetalle(ls, vs, cap, precio, estado, ref) {
   pintarCargas(ls, cap, precio);
   pintarCoche(estado, ls[ls.length - 1], cap, precio);
   $("records").replaceChildren(...records(vs, cap));
+  pintarIdeas(ls, cap, precio, estado, ref);
 }
 
 for (const b of document.querySelectorAll("#pestanas button")) b.addEventListener("click", () => {

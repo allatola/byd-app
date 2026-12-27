@@ -10,7 +10,10 @@ const REPO = `${location.hostname.split(".")[0]}/${location.pathname.split("/")[
 function lecturasEjemplo() {
   const out = [], km = [12, 43, 8, 65, 24, 110, 18, 31, 52, 9, 78, 27, 15, 140, 36, 22], real = [21, 18, 24, 17, 19.5, 22, 20, 18.5, 17, 25, 21.5, 19];
   let soc = 90, odo = 10000, t = Date.UTC(2025, 10, 10, 7);
-  const lee = (byd) => out.push({ hora_utc: new Date(t).toISOString(), soc, km: odo, byd_kwh100: byd, byd_kwh: byd / 2 });
+  const lee = (byd) => {
+    const temp = Math.round(16 - out.length / 9 + (out.length * 7) % 6);
+    out.push({ hora_utc: new Date(t).toISOString(), soc, km: odo, byd_kwh100: byd, byd_kwh: byd / 2, extra: { temp, ruedas: [2.5, 2.5, Math.round((2.5 - out.length / 248) * 100) / 100, 2.5] } });
+  };
   lee(14);
   for (let i = 0; i < 44; i++) {
     const d = km[i % 16], c = real[i % 12] + i / 20, gasto = Math.max(1, Math.round(d * c / 60.5));
@@ -197,7 +200,7 @@ $("ejemplo").addEventListener("click", () => {
 $("olvidar").addEventListener("click", () => {
   const n = leerRegistros().length;
   if (n && !confirm(`También se borrarán ${n} trayectos apuntados a mano. No se pueden recuperar.`)) return;
-  localStorage.removeItem(CLAVE); localStorage.removeItem(REGISTROS); location.reload();
+  localStorage.removeItem(CLAVE); localStorage.removeItem(REGISTROS); localStorage.removeItem(OTROS); location.reload();
 });
 $("crear").addEventListener("click", async () => {
   const letras = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", clave = [];
