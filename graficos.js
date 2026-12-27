@@ -119,7 +119,7 @@ function barras(filas) {
   for (const [n, v, texto, clase] of filas) {
     const d = crear("div"), cab = crear("p"), pista = crear("div", undefined, "pista"), b = crear("div", undefined, clase || "real");
     cab.append(crear("span", n), crear("b", texto));
-    b.style.width = `${Math.max(1, v / max * 100)}%`;
+    b.style.width = `${v > 0 ? Math.max(1, v / max * 100) : 0}%`;
     pista.append(b); d.append(cab, pista); caja.append(d);
   }
   return caja;
@@ -301,35 +301,4 @@ function planificador(soc, cap, precio, ref) {
   };
   $("plan-km").oninput = pinta; $("plan-consumo").oninput = pinta;
   pinta();
-}
-
-// ---- El coche visto desde arriba ----
-function dibujoCoche(s) {
-  const d = s.datos, svg = nodo("svg", { viewBox: "0 0 340 350", class: "coche", role: "group", "aria-label": "El coche visto desde arriba" });
-  const texto = crear("p", "Toca una rueda o una puerta para ver su estado.", "nota"); texto.setAttribute("aria-live", "polite");
-  const decir = (k) => d[k] === undefined ? "sin dato" : valorTexto(k, d[k], d);
-  svg.append(nodo("path", { class: "chapa", d: "M120,58Q124,22 170,20Q216,22 220,58L224,120V285Q222,326 170,328Q118,326 116,285V120z" }),
-    nodo("path", { class: "luna", d: "M130,118Q170,98 210,118L203,146Q170,136 137,146z" }), nodo("path", { class: "techo", d: "M137,152Q170,143 203,152V244Q170,252 137,244z" }),
-    nodo("path", { class: "luna", d: "M137,252Q170,260 203,252L209,276Q170,290 131,276z" }));
-  const pieza = (forma, atributos, nombre, clave, alerta) => {
-    const p = nodo(forma, { ...atributos, class: `pieza${alerta ? " alerta" : ""}`, tabindex: 0, role: "button", "aria-label": `${nombre}: ${decir(clave)}` });
-    const ver = () => { svg.querySelectorAll(".activa").forEach((n) => n.classList.remove("activa")); p.classList.add("activa"); texto.textContent = `${nombre}: ${decir(clave)}`; };
-    p.addEventListener("click", ver); p.addEventListener("focus", ver);
-    svg.append(p);
-  };
-  const abierta = (k) => d[k] === "OPEN";
-  for (const [x, y, k, n] of [[102, 66, "left_front", "delantera izquierda"], [220, 66, "right_front", "delantera derecha"], [102, 246, "left_rear", "trasera izquierda"], [220, 246, "right_rear", "trasera derecha"]]) {
-    const aviso = typeof d[`${k}_tire_status`] === "number" && d[`${k}_tire_status`] > 0, izq = x < 170, tx = izq ? 90 : 250;
-    pieza("rect", { x, y, width: 18, height: 48, rx: 6 }, `Rueda ${n}`, `${k}_tire_pressure`, aviso);
-    const v = d[`${k}_tire_pressure`];
-    svg.append(nodo("text", { x: tx, y: y + 28, "text-anchor": izq ? "end" : "start", class: "presion" }, typeof v === "number" ? v.toLocaleString("es-ES", { maximumFractionDigits: 2 }) : "–"),
-      nodo("text", { x: tx, y: y + 44, "text-anchor": izq ? "end" : "start" }, aviso ? "¡Aviso!" : String(d.tire_press_unit || "").toLowerCase()));
-    const py = k.endsWith("front") ? 126 : 188;
-    pieza("rect", { x: izq ? 113 : 215, y: py, width: 12, height: 54, rx: 4 }, `Puerta ${n}`, `${k}_door`, abierta(`${k}_door`));
-  }
-  pieza("rect", { x: 138, y: 34, width: 64, height: 12, rx: 5 }, "Capó", "forehold", abierta("forehold"));
-  pieza("rect", { x: 138, y: 302, width: 64, height: 12, rx: 5 }, "Maletero", "trunk_lid", abierta("trunk_lid"));
-  const puertas = ["left_front_door", "right_front_door", "left_rear_door", "right_rear_door", "trunk_lid", "forehold"], conocidas = puertas.filter((k) => d[k] !== undefined), n = conocidas.filter(abierta).length;
-  const estado = crear("p", !conocidas.length ? "Sin datos de puertas" : n ? `⚠ ${n === 1 ? "Hay 1 puerta abierta" : `Hay ${n} puertas abiertas`}` : "✓ Sin puertas abiertas", n ? "chip alerta" : "chip");
-  return tarjeta("Tu coche", estado, svg, texto, nota(`Leído: ${fecha(s.hora)}`));
 }

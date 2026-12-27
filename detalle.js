@@ -4,13 +4,23 @@
 const ESTADO_EJEMPLO = {
   errores: { Mantenimiento: "Ejemplo" },
   secciones: {
-    Estado: { hora: "2026-01-06T14:00:00+00:00", vacios: ["skylight"], datos: {
-      online_state: "ONLINE", vehicle_state: "OFF", elec_percent: 62, endurance_mileage: 290, total_mileage: 11896, temp_in_car: 18,
-      left_front_tire_pressure: 2.5, right_front_tire_pressure: 2.5, left_rear_tire_pressure: 2.4, right_rear_tire_pressure: 2.5, tire_press_unit: "BAR",
-      left_front_door: "CLOSED", trunk_lid: "CLOSED", left_front_door_lock: "LOCKED", left_front_window: "CLOSED", abs_warning: 0, srs: 0, braking_system: 0 } },
-    Carga: { hora: "2026-01-06T14:00:00+00:00", vacios: [], datos: { soc: 62, charging_state: 15, connect_state: 0, wait_status: 0 } },
-    "Consumo BYD": { hora: "2026-01-06T14:00:00+00:00", vacios: [], datos: {
-      "self_graph.energy_consumption": [15.2, 14.1, 13.9, 15.1], "cumulative_energy_consumption.avg_ev_consumption": 18.2, "nearest_energy_consumption.avg_ev_consumption": 15.1, "nearest_energy_consumption.ev_consumption": 7.55,
+    Estado: { hora: "2025-12-30T22:45:00+00:00", vacios: ["skylight"], datos: {
+      online_state: "ONLINE", vehicle_state: "OFF", elec_percent: 21, endurance_mileage: 88, total_mileage: 11857, temp_in_car: 18, sentry_status: "OFF",
+      left_front_tire_pressure: 2.5, right_front_tire_pressure: 2.5, left_rear_tire_pressure: 2.1, right_rear_tire_pressure: 2.5, tire_press_unit: "BAR",
+      left_front_tire_status: 0, right_front_tire_status: 0, left_rear_tire_status: 1, right_rear_tire_status: 0,
+      left_front_door: "CLOSED", right_front_door: "CLOSED", left_rear_door: "CLOSED", right_rear_door: "OPEN", trunk_lid: "CLOSED", forehold: "CLOSED",
+      left_front_door_lock: "LOCKED", right_front_door_lock: "LOCKED", left_rear_door_lock: "LOCKED", right_rear_door_lock: "UNLOCKED",
+      left_front_window: "CLOSED", right_front_window: "OPEN", left_rear_window: "CLOSED", right_rear_window: "CLOSED", right_front_window_pct: 20,
+      main_seat_heat_state: "HIGH", copilot_seat_heat_state: "LOW", lr_seat_heat_state: "OFF", rr_seat_heat_state: "OFF",
+      tirepressure_system: 0, power_system: 0, eps: 0, esp: 0, abs_warning: 0, srs: 0, braking_system: 0, charging_system: 0 } },
+    Clima: { hora: "2025-12-30T22:45:00+00:00", vacios: [], datos: { status: "OFF", temp_out_car: 7, main_setting_temp_new: 21 } },
+    Carga: { hora: "2025-12-30T22:45:00+00:00", vacios: [], datos: { soc: 21, charging_state: 15, connect_state: 0, wait_status: 0 } },
+    "Carga programada": { hora: "2025-12-30T22:45:00+00:00", vacios: [], datos: { "charge.start_time": "00:30:00", "charge.charge_until_full": true, "charge.status": true } },
+    "Corriente AC": { hora: "2025-12-30T22:45:00+00:00", vacios: [], datos: { current_ev_current_limit: "MAX" } },
+    Software: { hora: "2025-12-30T22:45:00+00:00", vacios: [], datos: { current_version: "V2.2.0", upgrade_status: "IDLE" } },
+    "Consumo BYD": { hora: "2025-12-30T22:45:00+00:00", vacios: [], datos: {
+      "self_graph.energy_consumption": [15.2, 14.1, 13.9, 15.1, 12.8, 14.4, 13.6], "auto_model_graph.energy_consumption": [17.8, 17.6, 17.5, 17.4, 17.5, 17.7, 17.7],
+      "cumulative_energy_consumption.avg_ev_consumption": 18.2, "nearest_energy_consumption.avg_ev_consumption": 13.6, "nearest_energy_consumption.ev_consumption": 6.8,
       "nearest_energy_consumption.drive_distribution": 78, "nearest_energy_consumption.air_distribution": 13, "nearest_energy_consumption.elect_distribution": 6, "nearest_energy_consumption.other_distribution": 3 } },
   },
 };
@@ -39,7 +49,7 @@ const NOMBRES = {
   left_front_window: "Delantera izquierda", right_front_window: "Delantera derecha", left_rear_window: "Trasera izquierda", right_rear_window: "Trasera derecha", skylight: "Techo",
   left_front_window_pct: "Del. izq., apertura (%)", right_front_window_pct: "Del. der., apertura (%)", left_rear_window_pct: "Tras. izq., apertura (%)", right_rear_window_pct: "Tras. der., apertura (%)",
   left_front_tire_pressure: "Delantero izquierdo", right_front_tire_pressure: "Delantero derecho", left_rear_tire_pressure: "Trasero izquierdo", right_rear_tire_pressure: "Trasero derecho",
-  left_front_tire_status: "Aviso del. izq.", right_front_tire_status: "Aviso del. der.", left_rear_tire_status: "Aviso tras. izq.", right_rear_tire_status: "Aviso tras. der.",
+  left_front_tire_status: "Rueda del. izq.", right_front_tire_status: "Rueda del. der.", left_rear_tire_status: "Rueda tras. izq.", right_rear_tire_status: "Rueda tras. der.",
   tirepressure_system: "Sistema de presión", rapid_tire_leak: "Pérdida rápida de aire",
   power_system: "Sistema eléctrico", eps: "Dirección asistida", esp: "Control de estabilidad", abs_warning: "ABS", svs: "Revisión necesaria", srs: "Airbag",
   braking_system: "Frenos", charging_system: "Sistema de carga", steering_system: "Dirección", sentry_status: "Modo centinela", ok_light: "Listo para circular",
@@ -176,39 +186,40 @@ function pintarCargas(ls, cap, precio) {
   const cs = cargas(ls), kwh = (c) => c.pct * cap / 100, total = cs.reduce((s, c) => s + kwh(c), 0);
   $("cargas").replaceChildren(tarjeta("Cargas detectadas", ...(cs.length ? [
     lista([["Cargas", num(cs.length, 0)], ["Energía en la batería", `${num(total)} kWh`], ...(precio > 0 ? [["Coste, sin pérdidas", `${num(total * precio, 2)} €`]] : [])]),
-    tabla(["Fin", "Batería", "kWh", ...(precio > 0 ? ["€"] : [])], [...cs].reverse().slice(0, 50).map((c) => [fecha(c.fin.hora_utc), `${num(c.ini.soc, 0)} → ${num(c.fin.soc, 0)} %`, num(kwh(c)), ...(precio > 0 ? [num(kwh(c) * precio, 2)] : [])])),
+    [...cs].reverse().slice(0, 50).reduce((ul, c) => {
+      const li = crear("li"), f = crear("div", undefined, "fila");
+      f.append(crear("strong", `+${num(c.pct, 0)} %`), crear("span", `${num(kwh(c))} kWh${precio > 0 ? ` · ${num(kwh(c) * precio, 2)} €` : ""}`));
+      li.append(f, tramo(c.ini.soc, c.fin.soc, "carga"), crear("p", fecha(c.fin.hora_utc), "nota")); ul.append(li); return ul;
+    }, crear("ul")),
   ] : [nota("Aún no hay cargas entre dos lecturas.")])));
 }
 
-function pintarCoche(estado) {
-  const caja = $("v-coche");
-  caja.replaceChildren();
-  if (!estado || !estado.secciones) return caja.append(tarjeta("Datos del coche", nota("Todavía no hay datos detallados. Llegarán con la próxima lectura manual.")));
-  const S = estado.secciones, ocultos = /_fuel|_v2|oil|_unit$|^ect|engine_status|_third_|sliding|^(pwr|ins|total_power|main_setting_temp|copilot_setting_temp|whether_support_adjust_temp)$/;
-  const filas = (s, prueba = () => true) => Object.entries(s.datos).filter(([k]) => NOMBRES[k] && !ocultos.test(k) && prueba(k)).map(([k, x]) => [NOMBRES[k], valorTexto(k, x, s.datos)]);
-  const añadir = (titulo, s, f) => { if (f.length) caja.append(tarjeta(titulo, lista(f), nota(`Leído: ${fecha(s.hora)}`))); };
-  if (S.Estado) {
-    caja.append(dibujoCoche(S.Estado));
-    const grupo = (k) => GRUPOS.find(([, re]) => re.test(k))[0];
-    for (const [g] of [GRUPOS[GRUPOS.length - 1], ...GRUPOS.slice(0, -1)]) añadir(g, S.Estado, filas(S.Estado, (k) => grupo(k) === g));
-  } else caja.append(tarjeta("Estado del coche", nota("Neumáticos, puertas, temperatura y avisos llegarán cuando el coche responda. Prueba a leerlo con el coche encendido.")));
-  for (const [n, s] of Object.entries(S)) if (n !== "Estado") añadir(n === "Carga" && S.Estado ? "Carga (nube de BYD)" : n, s, filas(s));
-  const reparto = [["Conducción", "drive"], ["Climatización", "air"], ["Electrónica", "elect"], ["Otros", "other"]].map(([n, k]) => [n, S["Consumo BYD"]?.datos[`nearest_energy_consumption.${k}_distribution`]]).filter(([, v]) => typeof v === "number");
-  if (reparto.some(([, v]) => v > 0)) caja.append(tarjeta("En qué se va la energía, según BYD", barras(reparto.map(([n, v]) => [n, v, `${num(v, 0)} %`]))));
-  const fallos = Object.keys(estado.errores || {});
-  if (fallos.length) caja.append(tarjeta("Sin respuesta en la última lectura", nota(`${fallos.join(", ")}. Si había un dato anterior, se muestra ese con su hora.`)));
-  const d = crear("details"); d.append(crear("summary", "Todos los campos, sin traducir"));
-  for (const [n, s] of Object.entries(S)) {
-    d.append(crear("h2", n), lista(Object.entries(s.datos).map(([k, x]) => [k, Array.isArray(x) ? x.join(" · ") : String(x)])));
-    if (s.vacios.length) d.append(nota(`Vacíos: ${s.vacios.join(", ")}`));
+// Todo lo que ha llegado, plegado, para quien quiera el dato exacto
+function datosEnTexto(S) {
+  const ocultos = /_fuel|_v2|oil|_unit$|^ect|engine_status|_third_|sliding|^(pwr|ins|total_power|main_setting_temp|copilot_setting_temp|whether_support_adjust_temp)$/;
+  const s = crear("section", undefined, "tarjeta"), d = crear("details"), t = crear("details");
+  d.append(crear("summary", "Todos los datos, en texto"));
+  for (const [n, x] of Object.entries(S)) {
+    const grupos = n === "Estado" ? GRUPOS.map(([g]) => [g, (k) => GRUPOS.find(([, re]) => re.test(k))[0] === g]) : [[n === "Carga" ? "Carga (nube de BYD)" : n, () => true]];
+    for (const [titulo, prueba] of grupos) {
+      const f = Object.entries(x.datos).filter(([k]) => NOMBRES[k] && !ocultos.test(k) && prueba(k)).map(([k, v]) => [NOMBRES[k], valorTexto(k, v, x.datos)]);
+      if (f.length) d.append(crear("h2", titulo), lista(f), nota(`Leído: ${fecha(x.hora)}`));
+    }
   }
-  const s = crear("section", undefined, "tarjeta"); s.append(d); caja.append(s);
+  t.append(crear("summary", "Campos originales, sin traducir"));
+  for (const [n, x] of Object.entries(S)) {
+    t.append(crear("h2", n), lista(Object.entries(x.datos).map(([k, v]) => [k, Array.isArray(v) ? v.join(" · ") : String(v)])));
+    if (x.vacios.length) t.append(nota(`Vacíos: ${x.vacios.join(", ")}`));
+  }
+  s.append(d, t);
+  return s;
 }
 
 function pintarDetalle(ls, vs, cap, precio, estado, ref) {
   pintarCalculos(ls, vs, cap, precio, ref);
   pintarCargas(ls, cap, precio);
-  pintarCoche(estado);
+  pintarCoche(estado, ls[ls.length - 1], cap, precio);
+  $("records").replaceChildren(...records(vs, cap));
 }
 
 for (const b of document.querySelectorAll("#pestanas button")) b.addEventListener("click", () => {

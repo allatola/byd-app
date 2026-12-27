@@ -131,7 +131,37 @@ i.raya { height: 0; width: 16px; border-top: 2px dashed var(--tinta2); border-ra
 .pieza.activa { fill: var(--real); } .pieza.alerta { fill: var(--alerta); }
 .pieza:focus-visible { stroke: var(--real); stroke-width: 3; }
 .chip { display: inline-block; margin: 0; padding: 5px 12px; border-radius: 99px; background: var(--fondo); font-size: 14px; font-weight: 600; }
+.chip + div { margin-top: 12px; }
 .chip.alerta { color: var(--alerta); }
+
+.pieza.tenue { opacity: .25; } .pieza.fija { pointer-events: none; }
+.pieza.calor { fill: var(--byd); } .pieza.aire { fill: var(--real); }
+.coche .rotulo { font-size: 15px; font-weight: 650; fill: var(--tinta); } .coche .rotulo.cifra { font-size: 24px; font-weight: 700; } .coche .rotulo.malo { fill: var(--alerta); }
+.coche.dormido { opacity: .55; max-width: 240px; }
+
+/* Infografías */
+.icono { width: 24px; height: 24px; flex: none; fill: none; stroke: var(--real); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fichas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+.ficha { display: flex; gap: 10px; align-items: flex-start; }
+.ficha p { margin: 0; min-width: 0; } .ficha b { display: block; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; } .ficha span { font-size: 13px; color: var(--tinta2); }
+.ficha.buena .icono { stroke: var(--carga); } .ficha.aviso .icono { stroke: var(--byd); }
+.tramo { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tramo b { min-width: 84px; text-align: right; }
+.pista .queda { background: var(--eje); border-radius: 5px 0 0 5px; animation: none; }
+.tramo .pista { flex: 1; position: relative; } .tramo .pista div { position: absolute; }
+.pista .carga { background: var(--carga); }
+.titular { font-size: 26px; font-weight: 700; margin: 10px 0; }
+.dia { position: relative; height: 26px; border-radius: 8px; overflow: hidden; background: var(--fondo); } .dia div { position: absolute; top: 0; bottom: 0; background: var(--carga); border-radius: 6px; }
+.horas { display: flex; justify-content: space-between; font-size: 12px; color: var(--tinta2); margin-top: 4px; }
+.luces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin-top: 14px; font-size: 14px; }
+.luz { display: flex; gap: 8px; align-items: center; } .luz b { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; background: var(--fondo); color: var(--tinta); }
+.luz.malo { font-weight: 650; } .luz.malo b { background: var(--alerta); color: var(--carta); }
+.termos { display: flex; justify-content: space-around; text-align: center; } .termos svg { height: 120px; } .termos p { margin: 4px 0 0; } .termos b { display: block; font-size: 20px; } .termos span { font-size: 13px; color: var(--tinta2); }
+.vidrio { fill: var(--fondo); stroke: var(--eje); } .mercurio { fill: var(--real); }
+i.modelo { background: var(--tinta2); }
+.trazo { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke: var(--byd); } .trazo.modelo { stroke: var(--tinta2); stroke-dasharray: 5 4; }
+.nudo { fill: var(--byd); stroke: var(--carta); stroke-width: 2; } .nudo.modelo { fill: var(--tinta2); }
+details h2 { margin-top: 16px; }
 
 ul { list-style: none; margin: 0; padding: 0; }
 li { padding: 12px 0; border-top: 1px solid var(--linea); }

@@ -93,13 +93,15 @@ function pintar(ls, cap, precio, estado) {
     const li = document.createElement("li"), f = document.createElement("div"), a = document.createElement("strong"), b = document.createElement("span"), p = document.createElement("p");
     f.className = "fila"; p.className = "nota";
     b.textContent = `${num(v.km, 0)} km`;
-    p.textContent = fecha(v.fin.hora_utc) + (v.manual ? " · Apuntado a mano" : v.resto ? " · Resto del tramo" : ` · ${num(v.ini.soc, 0)} → ${num(v.fin.soc, 0)} %`);
+    p.textContent = fecha(v.fin.hora_utc) + (v.manual ? " · Apuntado a mano" : v.resto ? " · Resto del tramo" : v.gasto === null ? ` · ${num(v.ini.soc, 0)} → ${num(v.fin.soc, 0)} %` : "");
     if (v.gasto === null) a.textContent = "Carga intermedia";
     else {
       a.textContent = `${num(v.gasto * cap / v.km)} kWh/100 km`;
       p.textContent += ` · ${num(v.gasto * cap / 100)} kWh${v.manual ? "" : ` · margen${margen(v, cap)}`}`;
     }
-    f.append(a, b); li.append(f, p);
+    f.append(a, b); li.append(f);
+    if (!v.manual && !v.resto && v.gasto !== null) li.append(tramo(v.ini.soc, v.fin.soc, "real"));
+    li.append(p);
     if (v.manual) {
       const x = crear("button", "Borrar este registro", "plano corto");
       x.type = "button"; x.addEventListener("click", () => borrarRegistro(v.manual.id)); li.append(x);
