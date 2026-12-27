@@ -1,8 +1,10 @@
 "use strict";
-// Este código es público: no contiene datos del coche, ni el repositorio, ni el token.
+// Este código es público: los datos del coche están cifrados en datos.json.
 const $ = (id) => document.getElementById(id);
 const CLAVE = "byd-consumo";
 const FLUJO = "lectura.yml";
+// En usuario.github.io/repositorio se deduce solo
+const REPO = `${location.hostname.split(".")[0]}/${location.pathname.split("/")[1]}`;
 const EJEMPLO = `hora_utc,soc,km,byd_kwh100,byd_kwh
 2026-01-05T08:00:00+00:00,90,10000,14.0,7.0
 2026-01-05T09:00:00+00:00,75,10040,13.8,6.9
@@ -149,31 +151,47 @@ function pintar(ls, cap, precio, estado) {
 async function api(ruta, opciones = {}, acepta = "application/vnd.github+json") {
   let r;
   try {
-    r = await fetch(`https://api.github.com/repos/${cfg.repo}${ruta}`, {
+    r = await fetch(`https://api.github.com/repos/${REPO}${ruta}`, {
       ...opciones, cache: "no-store",
-      headers: { Accept: acepta, Authorization: `Bearer ${cfg.token}`, "X-GitHub-Api-Version": "2022-11-28" },
+      headers: { Accept: acepta, "X-GitHub-Api-Version": "2022-11-28", ...(cfg.token && { Authorization: `Bearer ${cfg.token}` }) },
     });
   } catch { throw new Error("Sin conexión con GitHub."); }
   if (r.ok) return r;
-  throw new Error({
+  const error = new Error({
     401: "El token no es válido o ha caducado. Cámbialo en Ajustes.",
-    403: "El token no tiene permiso para esto, o has hecho demasiadas consultas.",
-    404: "No encuentro el repositorio o el archivo. Revisa el nombre y los permisos del token.",
+    403: "Demasiadas consultas seguidas, o el token no tiene permiso. Espera un rato y prueba otra vez.",
+    404: "GitHub no encuentra lo que pide la web. Revisa los permisos del token.",
   }[r.status] || `GitHub ha respondido con el error ${r.status}.`);
+  error.estado = r.status;
+  throw error;
+}
+
+const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+async function descifrar(d, clave) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(clave), "PBKDF2", false, ["deriveKey"]);
+  const llave = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: bytes(d.sal), iterations: 600000 },
+    base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  try {
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(d.iv) }, llave, bytes(d.datos))));
+  } catch { throw new Error("La clave no es la que cifró los datos. Revísala en Ajustes."); }
 }
 
 async function actualizar() {
-  const r = await api("/contents/lecturas.csv", {}, "application/vnd.github.raw+json");
-  let estado = null;
-  try { estado = await (await api("/contents/estado.json", {}, "application/vnd.github.raw+json")).json(); } catch { /* aún no existe */ }
-  pintar(leerCsv(await r.text()), cfg.capacidad, cfg.precio, estado);
+  let r;
+  try { r = await api("/contents/datos.json", {}, "application/vnd.github.raw+json"); } catch (e) {
+    if (e.estado !== 404) throw e;
+    return avisar("Clave guardada. Aún no hay lecturas: haz la primera en GitHub, en Actions → Lectura BYD.");
+  }
+  const d = await descifrar(await r.json(), cfg.clave);
+  pintar(d.lecturas, cfg.capacidad, cfg.precio, d.estado);
 }
 
 const ultimaEjecucion = async () =>
   (await (await api(`/actions/workflows/${FLUJO}/runs?event=workflow_dispatch&per_page=1`)).json()).workflow_runs[0];
 
 async function leerCoche() {
-  if (ejemplo) return avisar("Estás viendo un ejemplo. Conecta tu repositorio en Ajustes.");
+  if (ejemplo) return avisar("Estás viendo un ejemplo. Pon tu clave en Ajustes.");
+  if (!cfg.token) return avisar("Para leer desde aquí hace falta el token (Ajustes). También puedes hacerlo en GitHub: Actions → Lectura BYD.");
   const boton = $("leer");
   boton.disabled = true; boton.textContent = "Leyendo… (de 1 a 2 min)"; avisar("");
   try {
@@ -205,26 +223,32 @@ $("ejemplo").addEventListener("click", () => {
   pintar(leerCsv(EJEMPLO), 60.5, 0.15, ESTADO_EJEMPLO);
 });
 $("olvidar").addEventListener("click", () => { localStorage.removeItem(CLAVE); location.reload(); });
+$("crear").addEventListener("click", async () => {
+  const letras = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", clave = [];
+  while (clave.length < 28) for (const n of crypto.getRandomValues(new Uint8Array(40))) if (n < 224 && clave.length < 28) clave.push(letras[n % 56]);
+  $("clave").value = clave.join(""); $("clave").type = "text";
+  try { await navigator.clipboard.writeText($("clave").value); avisar("Clave copiada. Pégala en GitHub como CLAVE_DATOS y pulsa Guardar."); }
+  catch { avisar("Copia la clave, pégala en GitHub como CLAVE_DATOS y pulsa Guardar."); }
+});
 $("formulario").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  const repo = $("repo").value.trim().replace(/^https:\/\/github\.com\//, "").replace(/(\.git)?\/?$/, "");
-  const capacidad = decimal($("capacidad").value), precio = decimal($("precio").value || 0);
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return avisar("Escribe el repositorio como usuario/nombre.");
+  const clave = $("clave").value.trim(), capacidad = decimal($("capacidad").value), precio = decimal($("precio").value || 0);
+  if (clave.length < 20) return avisar("La clave debe tener al menos 20 caracteres.");
   if (!(capacidad > 10 && capacidad < 200)) return avisar("Revisa la capacidad de la batería.");
   if (!(precio >= 0)) return avisar("Revisa el precio de la luz.");
-  cfg = { repo, token: $("token").value.trim(), capacidad, precio };
-  ejemplo = false;
+  cfg = { clave, token: $("token").value.trim(), capacidad, precio };
+  ejemplo = false; avisar("");
   try {
     await actualizar();
     localStorage.setItem(CLAVE, JSON.stringify(cfg));
-    mostrarAjustes(false); avisar("");
+    $("clave").type = "password"; mostrarAjustes(false);
   } catch (e) { avisar(e.message); }
 });
 
 async function iniciar() {
   try { cfg = JSON.parse(localStorage.getItem(CLAVE)); } catch { cfg = null; }
-  if (!cfg) return mostrarAjustes(true);
-  $("repo").value = cfg.repo; $("token").value = cfg.token;
+  if (!cfg || !cfg.clave) { cfg = null; return mostrarAjustes(true); }
+  $("clave").value = cfg.clave; $("token").value = cfg.token;
   $("capacidad").value = String(cfg.capacidad).replace(".", ",");
   $("precio").value = cfg.precio ? String(cfg.precio).replace(".", ",") : "";
   try { await actualizar(); } catch (e) { avisar(e.message); }

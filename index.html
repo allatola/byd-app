@@ -23,18 +23,20 @@
   <p id="aviso" role="status" hidden></p>
 
   <section id="ajustes" class="tarjeta" hidden>
-    <h2>Conectar con tu repositorio</h2>
+    <h2>Ajustes</h2>
     <form id="formulario">
-      <label>Repositorio privado
-        <input id="repo" placeholder="usuario/byd-consumo" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>
-      <label>Token de GitHub
-        <input id="token" type="password" placeholder="github_pat_…" autocomplete="off" required></label>
+      <label>Clave de tus datos
+        <input id="clave" type="password" minlength="20" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>
+      <button id="crear" class="plano" type="button">Crear una clave nueva y copiarla</button>
+      <p class="nota">Es la misma que pones en GitHub como secret CLAVE_DATOS. Guárdala: sin ella no se pueden recuperar los datos.</p>
       <label>Batería (kWh)
         <input id="capacidad" inputmode="decimal" value="60,5" required></label>
       <label>Precio de la luz (€/kWh, opcional)
         <input id="precio" inputmode="decimal" placeholder="0,15"></label>
-      <p class="nota">Se guarda solo en este dispositivo y solo se envía a GitHub.</p>
-      <button type="submit">Guardar y conectar</button>
+      <label>Token de GitHub (opcional, para el botón de leer)
+        <input id="token" type="password" placeholder="github_pat_…" autocomplete="off"></label>
+      <p class="nota">Todo se guarda solo en este dispositivo. La clave no se envía a ningún sitio; el token, solo a GitHub.</p>
+      <button type="submit">Guardar</button>
       <button id="ejemplo" class="plano" type="button">Ver un ejemplo</button>
       <button id="olvidar" class="plano" type="button">Borrar mis datos de aquí</button>
     </form>

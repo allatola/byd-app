@@ -182,7 +182,7 @@ function pintarCargas(ls, cap, precio) {
 function pintarCoche(estado) {
   const caja = $("v-coche");
   caja.replaceChildren();
-  if (!estado || !estado.secciones) return caja.append(tarjeta("Datos del coche", nota("Todavía no hay datos detallados. Actualiza lector.py en tu repositorio privado y pulsa «Leer el coche ahora».")));
+  if (!estado || !estado.secciones) return caja.append(tarjeta("Datos del coche", nota("Todavía no hay datos detallados. Llegarán con la próxima lectura manual.")));
   const S = estado.secciones, ocultos = /_fuel|_v2|oil|_unit$|^ect|engine_status|_third_|sliding|^(pwr|ins|total_power|main_setting_temp|copilot_setting_temp|whether_support_adjust_temp)$/;
   const filas = (s, prueba = () => true) => Object.entries(s.datos).filter(([k]) => NOMBRES[k] && !ocultos.test(k) && prueba(k)).map(([k, x]) => [NOMBRES[k], valorTexto(k, x, s.datos)]);
   const añadir = (titulo, s, f) => { if (f.length) caja.append(tarjeta(titulo, lista(f), nota(`Leído: ${fecha(s.hora)}`))); };
