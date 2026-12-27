@@ -1,0 +1,41 @@
+name: Lectura BYD
+
+# Siempre manual: solo se ejecuta al pulsar el botón.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lectura-byd
+
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Instalar
+        run: |
+          pip install --only-binary=:all: -r requirements.txt
+      - name: Leer
+        env:
+          BYD_USERNAME: ${{ secrets.BYD_USERNAME }}
+          BYD_PASSWORD: ${{ secrets.BYD_PASSWORD }}
+          CLAVE_DATOS: ${{ secrets.CLAVE_DATOS }}
+          LECTURA_INICIAL: ${{ secrets.LECTURA_INICIAL }}
+          BYD_PAIS: ${{ vars.BYD_PAIS }}
+        run: python lector.py
+      - name: Guardar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos.json
+          git commit -m "Lectura"
+          git pull --rebase
+          git push
