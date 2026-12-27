@@ -198,9 +198,9 @@ $("ejemplo").addEventListener("click", () => {
   pintar(lecturasEjemplo(), 60.5, 0.15, ESTADO_EJEMPLO);
 });
 $("olvidar").addEventListener("click", () => {
-  const n = leerRegistros().length;
-  if (n && !confirm(`También se borrarán ${n} trayectos apuntados a mano. No se pueden recuperar.`)) return;
-  localStorage.removeItem(CLAVE); localStorage.removeItem(REGISTROS); localStorage.removeItem(OTROS); location.reload();
+  const n = leerRegistros().length, t = ejemplo ? 0 : leerTaller().length;
+  if ((n || t || ejemplo) && !confirm(`También se borrará lo apuntado a mano${ejemplo ? "" : `: ${n} trayectos y ${t} registros de taller`}. No se puede recuperar.`)) return;
+  localStorage.removeItem(CLAVE); localStorage.removeItem(REGISTROS); localStorage.removeItem(OTROS); localStorage.removeItem(TALLER); location.reload();
 });
 $("crear").addEventListener("click", async () => {
   const letras = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", clave = [];

@@ -1,9 +1,9 @@
 "use strict";
 // Datos del manual del propietario del BYD ATTO 3 2024 (volante a la izquierda), con su página impresa.
 const PRESION = { frio: 2.5, caliente: 2.9 };            // pág. 224: 250 kPa; pág. 206: rodando sube 0,3-0,4 bar
-const REVISIONES = [                                      // págs. 190, 191 y 207: [nombre, primera, después]
-  ["Revisión y frenos", 30000, 30000], ["Aceite de la transmisión", 30000, 48000],
-  ["Refrigerante del motor", 90000, 90000], ["Desgaste de ruedas", 10000, 10000]];
+const REVISIONES = [                                      // págs. 190, 191 y 207: [nombre, primera, después, clave en el libro de taller, meses]
+  ["Revisión general", 30000, 30000, "revision", 24], ["Líquido de frenos", 30000, 30000, "frenos", 24], ["Aceite de la transmisión", 30000, 48000, "aceite", 24],
+  ["Refrigerante del motor", 90000, 90000, "refrigerante"], ["Desgaste de ruedas", 10000, 10000, "ruedas"]];
 const DESGASTE = [["Pastillas delanteras", 8, 2], ["Pastillas traseras", 6.5, 2], ["Discos delanteros", 26, 24], ["Discos traseros", 12, 10]]; // pág. 224, mm
 const DIA = 86400000, POR_ANO = 365.25 * DIA;
 const instante = (u) => ejemplo ? new Date(u.hora_utc) : new Date();
@@ -25,25 +25,22 @@ function presionManual(ls, estado) {
 }
 
 function revisiones(u) {
-  const o = otros(), caja = crear("div"), dos = crear("div", undefined, "dos"), est = ejemplo ? { km: "", mes: "" } : { km: o.revKm || "", mes: o.revMes || "" };
-  const pinta = () => {
-    const ult = est.km.trim() ? Number(est.km.replace(/[.\s]/g, "").replace(",", ".")) : NaN, vale = ult > 0 && ult <= u.km, [a, m] = est.mes.split("-").map(Number), ahora = instante(u);
-    const filas = REVISIONES.map(([n, primera, cada], i) => {
-      let toca = primera, desde = 0;
-      if (i === 0 && vale) { desde = ult; toca = ult + cada; }
-      else while (toca <= u.km) { desde = toca; toca += cada; }
-      const falta = toca - u.km;
-      return { toca, fila: [`${n}: ${num(toca, 0)} km`, Math.min(1, (u.km - desde) / (toca - desde)), falta >= 0 ? `Faltan ${num(falta, 0)} km` : `Pasada por ${num(-falta, 0)} km`, falta < 0 ? "alerta" : falta < 1500 ? "byd" : "real"] };
-    });
-    const limite = a > 2000 && m ? new Date(a + 2, m - 1, 1) : null, partes = [];
-    if (est.km.trim() && !vale) partes.push(`Los km de la revisión deben estar entre 1 y ${num(u.km, 0)}.`);
-    if (limite) partes.push(limite <= ahora ? `Por tiempo, la revisión tocaba en ${mesLargo(limite)}.` : `Por tiempo, la revisión toca en ${mesLargo(limite)}, aunque no llegues a los km.`);
-    if (!vale) partes.push("Sin los km de tu última revisión, se supone que hiciste cada una a su hora.");
-    caja.replaceChildren(barras(filas.map((f) => f.fila), 1), ...(partes.length ? [nota(partes.join(" "))] : []));
-  };
-  dos.append(campo("Última: km", "text", est.km, "60000", (v) => { est.km = v; guardarOtro("revKm", v); pinta(); }), campo("Última: mes", "month", est.mes, "", (v) => { est.mes = v; guardarOtro("revMes", v); pinta(); }));
-  pinta();
-  return tarjeta("Próximas revisiones", caja, dos, nota("Según el manual: revisión y cambio del líquido de frenos cada 30.000 km o 24 meses, lo que llegue antes. Con uso de taxi, mucho polvo, frío o carga, conviene antes."));
+  const bases = basesTaller(), ahora = instante(u), tiempos = [], supuestas = [];
+  const filas = REVISIONES.map(([n, primera, cada, clave, meses]) => {
+    const b = bases[clave];
+    let desde = 0, toca = primera;
+    if (b) { desde = b.km; toca = b.km + cada; }
+    else { while (toca <= u.km) { desde = toca; toca += cada; } supuestas.push(n.toLowerCase()); }
+    if (b?.fecha && meses) {
+      const d = deDia(b.fecha), limite = new Date(d.getFullYear(), d.getMonth() + meses, 1);
+      tiempos.push(`${n.toLowerCase()}, ${limite <= ahora ? "tocaba en " : ""}${mesLargo(limite)}`);
+    }
+    const falta = toca - u.km;
+    return [`${n}: ${num(toca, 0)} km`, Math.min(1, (u.km - desde) / (toca - desde)), falta >= 0 ? `Faltan ${num(falta, 0)} km` : `Pasada por ${num(-falta, 0)} km`, falta < 0 ? "alerta" : falta < 1500 ? "byd" : "real"];
+  });
+  return tarjeta("Próximas revisiones", barras(filas, 1), ...(tiempos.length ? [nota(`Por tiempo, aunque no llegues a los km: ${tiempos.join("; ")}.`)] : []),
+    ...(supuestas.length ? [nota(`Sin anotar en el libro de taller: ${supuestas.join(", ")}. Se supone que se hizo a su hora.`)] : []),
+    nota("Según el manual: revisión y cambio del líquido de frenos cada 30.000 km o 24 meses, lo que llegue antes. Con uso de taxi, mucho polvo, frío o carga, conviene antes."));
 }
 
 function cargaCompleta(ls, estado) {

@@ -186,6 +186,17 @@ h3 { font-size: 15px; margin: 18px 0 0; }
 .mini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .mini b { display: block; font-size: 22px; line-height: 1.2; } .mini span { display: block; font-size: 13px; color: var(--tinta2); }
 .mini svg { display: block; width: 100%; margin: 4px 0; } .mini .trazo { stroke: var(--real); }
 
+/* Libro de taller */
+#taller, #taller > div { scroll-margin-top: 80px; }
+.taller { margin-top: 4px; } .taller button[type="submit"], .taller > button:not(.plano) { margin-top: 4px; }
+fieldset { border: 0; margin: 0 0 14px; padding: 0; min-width: 0; } legend { padding: 0; font-size: 14px; margin-bottom: 6px; }
+.opciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.opciones button { width: auto; min-height: 42px; padding: 6px 14px; font-size: 14px; font-weight: 500; background: var(--fondo); color: var(--tinta); border: 1px solid var(--eje); }
+.opciones button[aria-pressed="true"] { background: var(--boton); border-color: var(--boton); color: #fff; font-weight: 600; }
+.error { color: var(--alerta); font-size: 14px; font-weight: 600; margin: 0 0 8px; } .error:empty { display: none; }
+.hechos { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; } .hechos span { background: var(--fondo); border-radius: 99px; padding: 4px 11px; font-size: 13px; }
+.acciones { display: flex; gap: 20px; margin-top: 4px; } h3 + .mini { margin-top: 10px; } .mini .pista { margin: 8px 0 6px; }
+
 ul { list-style: none; margin: 0; padding: 0; }
 li { padding: 12px 0; border-top: 1px solid var(--linea); }
 li:first-child { border-top: 0; }
