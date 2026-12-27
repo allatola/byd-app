@@ -20,12 +20,14 @@ function presionManual(ls, estado) {
     d.append(crear("b", `${dos(v)} bar`), crear("span", n), svg, crear("span", baja ? `Faltan ${dos(PRESION.frio - v)} bar` : alta ? `Sobran ${dos(v - PRESION.caliente)} bar` : "Correcta", baja || alta ? "aviso-rueda" : undefined));
     g.append(d);
   });
-  return tarjeta("Presión recomendada: 2,5 bar", ...(hay ? [g] : [crear("p", "BYD no ha enviado la presión de tus ruedas. Suele llegar si lees con el coche encendido.", "nota")]),
-    nota(`${hay ? "En verde, de 2,5 bar en frío a 2,9 rodando. " : ""}Mídela en frío, tras tres horas parado. Rodando sube 0,3 o 0,4 bar y no hay que quitar aire. Con remolque: 2,5 delante y 2,7 detrás.${hay && e.hora ? ` Leído: ${fecha(e.hora)}.` : ""}`));
+  const mal = hay ? datos.map(enBar).filter((v) => v < PRESION.frio - 0.05 || v > PRESION.caliente + 0.05).length : 0;
+  poner("ruedas", !hay ? "Sin datos" : mal ? `⚠ ${mal} por revisar` : "✓ Bien", tarjeta("Presión recomendada: 2,5 bar", ...(hay ? [g] : [crear("p", "BYD no ha enviado la presión de tus ruedas. Suele llegar si lees con el coche encendido.", "nota")]),
+    nota(`${hay ? "En verde, de 2,5 bar en frío a 2,9 rodando. " : ""}Mídela en frío, tras tres horas parado. Rodando sube 0,3 o 0,4 bar y no hay que quitar aire. Con remolque: 2,5 delante y 2,7 detrás.${hay && e.hora ? ` Leído: ${fecha(e.hora)}.` : ""}`)), ...historialRuedas(ls));
 }
 
 function revisiones(u) {
   const bases = basesTaller(), ahora = instante(u), tiempos = [], supuestas = [];
+  let menor = Infinity;
   const filas = REVISIONES.map(([n, primera, cada, clave, meses]) => {
     const b = bases[clave];
     let desde = 0, toca = primera;
@@ -36,11 +38,12 @@ function revisiones(u) {
       tiempos.push(`${n.toLowerCase()}, ${limite <= ahora ? "tocaba en " : ""}${mesLargo(limite)}`);
     }
     const falta = toca - u.km;
+    menor = Math.min(menor, falta);
     return [`${n}: ${num(toca, 0)} km`, Math.min(1, (u.km - desde) / (toca - desde)), falta >= 0 ? `Faltan ${num(falta, 0)} km` : `Pasada por ${num(-falta, 0)} km`, falta < 0 ? "alerta" : falta < 1500 ? "byd" : "real"];
   });
-  return tarjeta("Próximas revisiones", barras(filas, 1), ...(tiempos.length ? [nota(`Por tiempo, aunque no llegues a los km: ${tiempos.join("; ")}.`)] : []),
+  poner("revisiones", menor < 0 ? "⚠ Pasada" : `En ${num(menor, 0)} km`, tarjeta("Próximas revisiones", barras(filas, 1), ...(tiempos.length ? [nota(`Por tiempo, aunque no llegues a los km: ${tiempos.join("; ")}.`)] : []),
     ...(supuestas.length ? [nota(`Sin anotar en el libro de taller: ${supuestas.join(", ")}. Se supone que se hizo a su hora.`)] : []),
-    nota("Según el manual: revisión y cambio del líquido de frenos cada 30.000 km o 24 meses, lo que llegue antes. Con uso de taxi, mucho polvo, frío o carga, conviene antes."));
+    nota("Según el manual: revisión y cambio del líquido de frenos cada 30.000 km o 24 meses, lo que llegue antes. Con uso de taxi, mucho polvo, frío o carga, conviene antes.")));
 }
 
 function cargaCompleta(ls, estado) {

@@ -62,8 +62,7 @@ function prepararRegistro(ls, cap) {
     guardarRegistros([...leerRegistros().filter((x) => !r.fin || x.fin !== r.fin), r]);
     $("registro").reset();
     repintar();
-    avisar(`Trayecto guardado: ${num(consumo)} kWh/100 km. Consumos recalculados.`);
-    scrollTo(0, 0);
+    atras(); avisar(`Trayecto guardado: ${num(consumo)} kWh/100 km. Consumos recalculados.`);
   };
   ver();
 }
@@ -75,6 +74,6 @@ function borrarRegistro(id) {
 }
 
 document.getElementById("apuntar").addEventListener("click", () => {
-  document.querySelector('#pestanas [data-vista="viaje"]').click();
+  abrir("trayecto");
   document.getElementById("reg-km").focus();
 });

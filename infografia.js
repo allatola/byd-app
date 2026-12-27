@@ -196,18 +196,26 @@ function graficaByd(s) {
   return [t];
 }
 
-// ---- Pestaña Coche ----
-function pintarCoche(estado, u, cap, precio) {
-  const caja = $("v-coche");
-  caja.replaceChildren();
-  if (!estado || !estado.secciones) return caja.append(tarjeta("Datos del coche", nota("Todavía no hay datos detallados. Llegarán con la próxima lectura manual.")));
-  const S = estado.secciones, byd = S["Consumo BYD"];
-  caja.append(dibujoCoche(estado), ...fichasEstado(S), ...(S.Estado ? avisosCoche(S.Estado) : []), ...temperaturas(S), calculadoraCarga(S, u.soc, cap, precio), vidaCoche(S, u, cap, precio), ...(byd ? graficaByd(byd) : []));
-  const reparto = [["Conducción", "drive"], ["Climatización", "air"], ["Electrónica", "elect"], ["Otros", "other"]].map(([n, k]) => [n, byd?.datos[`nearest_energy_consumption.${k}_distribution`]]).filter(([, v]) => typeof v === "number");
-  if (reparto.some(([, v]) => v > 0)) caja.append(tarjeta("En qué se va la energía, según BYD", barras(reparto.map(([n, v]) => [n, v, `${num(v, 0)} %`]))));
-  const fallos = Object.keys(estado.errores || {});
-  if (fallos.length) caja.append(tarjeta("Sin respuesta en la última lectura", nota(`${fallos.join(", ")}. Si había un dato anterior, se muestra ese con su hora.`)));
-  caja.append(datosEnTexto(S));
+// ---- Pestaña Coche: el dibujo a la vista y lo demás en fichas ----
+function repartoByd(byd) {
+  const reparto = [["Conducción", "drive"], ["Climatización", "air"], ["Electrónica", "elect"], ["Otros", "other"]].map(([n, k]) => [n, byd.datos[`nearest_energy_consumption.${k}_distribution`]]).filter(([, v]) => typeof v === "number");
+  return reparto.some(([, v]) => v > 0) ? [tarjeta("En qué se va la energía", barras(reparto.map(([n, v]) => [n, v, `${num(v, 0)} %`])))] : [];
+}
+function pintarCoche(ls, estado, cap, precio) {
+  const S = estado?.secciones, u = ls[ls.length - 1];
+  $("dibujo").replaceChildren(S ? dibujoCoche(estado) : tarjeta("Tu coche", nota("Todavía no hay datos detallados. Llegarán con la próxima lectura manual.")));
+  presionManual(ls, estado);
+  revisiones(u);
+  poner("taller", String(leerTaller().length || ""), libroTaller(u));
+  poner("cuidado", "", cargaCompleta(ls, estado));
+  poner("frenos", "", desgaste());
+  poner("vida", `${num(u.km, 0)} km`, cuentakilometros(u), vidaCoche(S || {}, u, cap, precio));
+  if (!S) return;
+  const conexion = fichasEstado(S), avisos = S.Estado ? avisosCoche(S.Estado) : [], temp = temperaturas(S), fallos = Object.keys(estado.errores || {}), dentro = S.Estado?.datos.temp_in_car;
+  if (conexion.length) poner("conexion", "", ...conexion);
+  if (avisos.length) poner("avisos", avisos[0].querySelector(".chip").textContent, ...avisos);
+  if (temp.length) poner("interior", typeof dentro === "number" && dentro > -40 && dentro < 80 ? `${num(dentro, 0)} °C` : "", ...temp);
+  poner("datos", "", ...(fallos.length ? [tarjeta("Sin respuesta en la última lectura", nota(`${fallos.join(", ")}. Si había un dato anterior, se muestra ese con su hora.`))] : []), datosEnTexto(S));
 }
 
 // ---- Récords de los viajes ----

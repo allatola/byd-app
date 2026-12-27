@@ -286,8 +286,8 @@ function graficoDistancia(vs, cap, ref) {
 // ---- Planificador ----
 function planificador(soc, cap, precio, ref) {
   const hay = ref && ref.valor > 0;
-  $("t-plan").hidden = !hay;
   if (!hay) return;
+  poner("plan", "");
   if (vista.previsto === null) vista.previsto = Math.max(10, Math.min(35, Math.round(ref.valor * 2) / 2));
   $("plan-km").value = vista.km; $("plan-consumo").value = vista.previsto;
   const pinta = () => {

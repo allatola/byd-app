@@ -87,7 +87,8 @@ async function subir(m, clave, salAntes) {
 }
 let ESPERA = 6000;
 
-const escribiendo = () => Boolean(document.querySelector("#taller form") || document.activeElement?.matches("#panel input:not([type=range]), #panel select"));
+// Con un formulario a medias no se repinta
+const escribiendo = () => ["trayecto", "form-taller"].includes(hojaActual) || Boolean(document.activeElement?.matches("#hoja input:not([type=range]), #hoja select"));
 function decirSinc(texto) {
   if (texto !== undefined) sincTexto = texto;
   for (const p of document.querySelectorAll(".sinc")) p.textContent = ejemplo ? "Es un ejemplo: no se guarda nada." : sincTexto || "Se guarda en este dispositivo y, con tu token, también en GitHub, cifrado.";
@@ -105,7 +106,7 @@ async function sincronizar() {
       const { local, reparar } = capturar(), m = mezclar(de, local); // sin esperas entre leer y escribir: no se pisa nada
       if (reparar || !igual(m, local)) {
         aplicar(m);
-        if (ultimo && !escribiendo()) { const y = scrollY; repintar(); scrollTo(0, y); }
+        if (ultimo && !escribiendo()) repintar();
       }
       if (igual(m, de)) { todoSubido = true; decirSinc(remoto ? "Guardado en GitHub, cifrado." : ""); break; }
       todoSubido = false;
@@ -131,6 +132,6 @@ function avisarCambio() {
 }
 addEventListener("online", avisarCambio);
 document.getElementById("subir").addEventListener("click", () => {
-  if (ejemplo || !cfg) return decirSinc("Pon primero tu clave y pulsa Guardar.");
+  if (ejemplo || !cfg) return decirSinc("Pon primero tu clave en Ajustes.");
   decirSinc("Comprobando…"); sincronizar();
 });

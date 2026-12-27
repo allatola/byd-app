@@ -1,1 +1,1 @@
-{"name":"Consumo real","short_name":"Consumo","lang":"es","start_url":"./","scope":"./","display":"standalone","background_color":"#f9f9f9","theme_color":"#f9f9f9","icons":[{"src":"icono.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{"name":"Consumo real","short_name":"Consumo","lang":"es","start_url":"./","scope":"./","display":"standalone","background_color":"#edf1f5","theme_color":"#edf1f5","icons":[{"src":"icono.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}

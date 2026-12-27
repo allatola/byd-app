@@ -152,7 +152,7 @@ function resumen(vs, cap) {
 
 function pintarCargas(ls, cap, precio) {
   const cs = cargas(ls), kwh = (c) => c.pct * cap / 100, total = cs.reduce((s, c) => s + kwh(c), 0);
-  $("cargas").replaceChildren(tarjeta("Cargas detectadas", ...(cs.length ? [
+  poner("cargas", num(cs.length, 0), tarjeta("Cargas detectadas", ...(cs.length ? [
     fichas([["cable", num(cs.length, 0), cs.length === 1 ? "Carga" : "Cargas"], ["rayo", `${num(total)} kWh`, "En la batería"], ["pila", `+${num(total / cs.length / cap * 100, 0)} %`, "Por carga, de media"], ...(precio > 0 ? [["euro", `${num(total * precio, 2)} €`, "Coste, sin pérdidas"]] : [])]),
     [...cs].reverse().slice(0, 50).reduce((ul, c) => {
       const li = crear("li"), f = crear("div", undefined, "fila");
@@ -166,7 +166,7 @@ function pintarCargas(ls, cap, precio) {
 function datosEnTexto(S) {
   const ocultos = /_fuel|_v2|oil|_unit$|^ect|engine_status|_third_|sliding|^(pwr|ins|total_power|main_setting_temp|copilot_setting_temp|whether_support_adjust_temp)$/;
   const s = crear("section", undefined, "tarjeta"), d = crear("details"), t = crear("details");
-  d.append(crear("summary", "Todos los datos, en texto"));
+  d.open = true; d.append(crear("summary", "En texto"));
   for (const [n, x] of Object.entries(S)) {
     const grupos = n === "Estado" ? GRUPOS.map(([g]) => [g, (k) => GRUPOS.find(([, re]) => re.test(k))[0] === g]) : [[n === "Carga" ? "Carga (nube de BYD)" : n, () => true]];
     for (const [titulo, prueba] of grupos) {
@@ -186,16 +186,6 @@ function datosEnTexto(S) {
 function pintarDetalle(ls, vs, cap, precio, estado, ref) {
   pintarCalculos(ls, vs, cap, precio, ref);
   pintarCargas(ls, cap, precio);
-  pintarCoche(estado, ls[ls.length - 1], cap, precio);
-  $("records").replaceChildren(...records(vs, cap));
-  pintarIdeas(ls, cap, precio, estado, ref);
+  pintarCoche(ls, estado, cap, precio);
+  pintarIdeas(ls, vs, cap, precio, estado, ref);
 }
-
-for (const b of document.querySelectorAll("#pestanas button")) b.addEventListener("click", () => {
-  for (const x of document.querySelectorAll("#pestanas button")) {
-    x.setAttribute("aria-pressed", String(x === b));
-    document.getElementById(`v-${x.dataset.vista}`).hidden = x !== b;
-  }
-  for (const c of document.querySelectorAll(`#v-${b.dataset.vista} .lienzo`)) if (!c.anchoDibujado) dibujar(c);
-  scrollTo(0, 0);
-});

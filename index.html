@@ -12,140 +12,174 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono.png">
 <link rel="apple-touch-icon" href="icono.png">
-<link rel="stylesheet" href="estilo.css?v=9">
+<link rel="stylesheet" href="estilo.css?v=10">
 </head>
 <body>
 <header>
-  <h1>Consumo real</h1>
-  <button id="abrir-ajustes" class="plano" type="button">Ajustes</button>
+  <h1 id="titulo">Tu Atto 3</h1>
+  <button id="modo" type="button" hidden>Salir del ejemplo</button>
+  <button id="abrir-ajustes" class="redondo" type="button" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></button>
 </header>
 <main>
-  <p id="aviso" role="status" hidden></p>
-
-  <section id="ajustes" class="tarjeta" hidden>
-    <h2>Ajustes</h2>
-    <form id="formulario">
-      <label>Clave de tus datos
-        <input id="clave" type="password" minlength="20" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>
-      <button id="crear" class="plano" type="button">Crear una clave nueva y copiarla</button>
-      <p class="nota">Es la misma que pones en GitHub como secret CLAVE_DATOS. Guárdala: sin ella no se pueden recuperar los datos.</p>
-      <label>Batería (kWh)
-        <input id="capacidad" inputmode="decimal" value="60,5" required></label>
-      <label>Precio de la luz (€/kWh, opcional)
-        <input id="precio" inputmode="decimal" placeholder="0,15"></label>
-      <label>Token de GitHub (para leer el coche y guardar lo que apuntas)
-        <input id="token" type="password" placeholder="github_pat_…" autocomplete="off"></label>
-      <p class="nota">La clave y el token se guardan en este dispositivo. La clave no se envía a ningún sitio; el token, solo a GitHub. Lo que apuntas se sube a GitHub cifrado con tu clave.</p>
-      <button type="submit">Guardar</button>
-      <p class="nota sinc"></p>
-      <button id="subir" class="plano" type="button">Comprobar lo guardado en GitHub</button>
-      <button id="ejemplo" class="plano" type="button">Ver un ejemplo</button>
-      <button id="olvidar" class="plano" type="button">Borrar mis datos de aquí</button>
-    </form>
+  <section id="bienvenida" class="tarjeta portada" hidden>
+    <div id="coche-bienvenida"></div>
+    <h2>El consumo real de tu Atto 3</h2>
+    <p>Pon tu clave para ver los datos de tu coche en este dispositivo.</p>
+    <button id="empezar" type="button">Poner mi clave</button>
+    <button id="ejemplo" class="segundo" type="button">Ver un ejemplo</button>
   </section>
 
   <div id="panel" hidden>
-    <nav id="pestanas" aria-label="Secciones">
-      <button type="button" data-vista="resumen" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2"/></svg>Resumen</button>
-      <button type="button" data-vista="consumo" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></svg>Consumo</button>
-      <button type="button" data-vista="viaje" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg>Viajes</button>
-      <button type="button" data-vista="coche" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M6 16v2M18 16v2M7.5 14h.01M16.5 14h.01"/></svg>Coche</button>
-    </nav>
-
     <div id="v-resumen" class="vista">
       <section class="tarjeta portada">
         <div class="fila"><span id="soc" class="grande"></span><span id="autonomia"></span></div>
         <div id="celdas"></div>
         <dl id="datos" class="tres"></dl>
-        <p id="estado" class="nota"></p>
         <button id="leer" type="button">Leer el coche ahora</button>
-        <button id="apuntar" type="button">Apuntar el último trayecto</button>
+        <p id="estado" class="nota"></p>
       </section>
-      <section class="tarjeta">
-        <h2>Tu consumo</h2>
-        <div class="fila"><span><span id="real" class="grande"></span> kWh/100 km</span><span id="coste"></span></div>
-        <p id="origen" class="nota"></p>
-        <div id="comparar"></div>
-        <dl id="medias" class="tres"></dl>
-      </section>
-      <section id="t-plan" class="tarjeta" hidden>
-        <h2>¿Llego con esta batería?</h2>
-        <label><span class="fila">Distancia <b id="plan-km-v"></b></span>
-          <input id="plan-km" type="range" min="5" max="400" step="5"></label>
-        <label><span class="fila">Consumo previsto <b id="plan-consumo-v"></b></span>
-          <input id="plan-consumo" type="range" min="10" max="35" step="0.5"></label>
-        <div id="plan-celdas"></div>
-        <p id="plan-res" aria-live="polite"></p>
-        <p id="plan-nota" class="nota"></p>
-      </section>
-      <section class="tarjeta">
-        <h2>Batería</h2>
-        <div id="c-bateria"></div>
-        <div id="g-bateria"></div>
-        <p class="nota">Cada punto es una lectura. Pasa el dedo para verlas.</p>
-      </section>
-      <div id="ideas"></div>
+      <div id="mosaicos"></div>
     </div>
 
     <div id="v-consumo" class="vista" hidden>
       <section class="tarjeta">
-        <h2>Consumo de cada viaje</h2>
-        <div id="c-viajes"></div>
-        <div id="grafico"></div>
-        <p class="nota">En kWh/100 km. Toca un viaje para ver sus cifras, o la leyenda para ocultar una serie.</p>
+        <div class="fila"><span><span id="real" class="grande"></span> kWh/100 km</span><span id="coste"></span></div>
+        <dl id="medias" class="tres"></dl>
+        <p id="origen" class="nota"></p>
       </section>
       <section class="tarjeta">
-        <h2>Actividad</h2>
-        <div id="c-actividad"></div>
-        <div id="g-actividad"></div>
+        <h2>Cada viaje</h2>
+        <div id="c-viajes"></div>
+        <div id="grafico"></div>
       </section>
-      <section id="t-distancia" class="tarjeta" hidden>
-        <h2>¿Gastas más en viajes cortos?</h2>
-        <div id="g-distancia"></div>
-        <p class="nota">Cada punto es un viaje de 5 km o más, en kWh/100 km. La línea es tu media. Cuanto más corto es el viaje, mayor es el margen de error.</p>
-      </section>
-      <div id="calculos"></div>
+      <div id="m-consumo"></div>
     </div>
 
     <div id="v-viaje" class="vista" hidden>
       <section class="tarjeta">
-        <h2>Apuntar un trayecto</h2>
-        <p class="nota">Al apagar el coche, copia aquí los km y los kWh del trayecto. Se usarán en lugar del % de batería.</p>
-        <form id="registro">
-          <div class="dos">
-            <label>Distancia (km)
-              <input id="reg-km" inputmode="decimal" autocomplete="off" placeholder="43" required></label>
-            <label>Energía (kWh)
-              <input id="reg-kwh" inputmode="decimal" autocomplete="off" placeholder="10,9" required></label>
-          </div>
-          <label>Trayecto
-            <select id="reg-cual"></select></label>
-          <p id="reg-res" aria-live="polite"></p>
-          <p id="reg-nota" class="nota" aria-live="polite"></p>
-          <button type="submit">Guardar y recalcular</button>
-        </form>
-        <p class="nota sinc" role="status"></p>
+        <h2>Últimos viajes</h2>
+        <ul id="ultimos"></ul>
+        <button id="apuntar" type="button">Apuntar un trayecto</button>
       </section>
+      <div id="m-viaje"></div>
+    </div>
+
+    <div id="v-coche" class="vista" hidden>
+      <div id="dibujo"></div>
+      <div id="m-coche"></div>
+    </div>
+
+    <nav id="pestanas" aria-label="Secciones">
+      <button type="button" data-vista="resumen" data-titulo="Tu Atto 3" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2"/></svg>Inicio</button>
+      <button type="button" data-vista="consumo" data-titulo="Consumo" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></svg>Consumo</button>
+      <button id="mas" type="button" aria-label="Apuntar algo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button type="button" data-vista="viaje" data-titulo="Viajes" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg>Viajes</button>
+      <button type="button" data-vista="coche" data-titulo="Coche" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M6 16v2M18 16v2M7.5 14h.01M16.5 14h.01"/></svg>Coche</button>
+    </nav>
+  </div>
+</main>
+
+<dialog id="hoja" aria-labelledby="hoja-titulo">
+  <div class="barra-hoja">
+    <button id="volver" class="redondo" type="button" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2 id="hoja-titulo"></h2>
+  </div>
+  <div id="cuerpo">
+    <div id="p-plan" class="pagina" hidden>
       <section class="tarjeta">
-        <h2>Viajes</h2>
+        <p id="plan-res" aria-live="polite"></p>
+        <div id="plan-celdas"></div>
+        <p id="plan-nota" class="nota"></p>
+        <label><span class="fila">Distancia <b id="plan-km-v"></b></span>
+          <input id="plan-km" type="range" min="5" max="400" step="5"></label>
+        <label><span class="fila">Consumo previsto <b id="plan-consumo-v"></b></span>
+          <input id="plan-consumo" type="range" min="10" max="35" step="0.5"></label>
+      </section>
+    </div>
+    <div id="p-bateria" class="pagina" hidden>
+      <section class="tarjeta">
+        <div id="c-bateria"></div>
+        <div id="g-bateria"></div>
+        <p class="nota">Cada punto es una lectura. Pasa el dedo para verlas.</p>
+      </section>
+    </div>
+    <div id="p-actividad" class="pagina" hidden>
+      <section class="tarjeta">
+        <div id="c-actividad"></div>
+        <div id="g-actividad"></div>
+      </section>
+    </div>
+    <div id="p-distancia" class="pagina" hidden>
+      <div id="por-distancia"></div>
+      <section id="t-distancia" class="tarjeta" hidden>
+        <h2>Viaje a viaje</h2>
+        <div id="g-distancia"></div>
+        <p class="nota">Viajes de 5 km o más, en kWh/100 km. La línea es tu media. Cuanto más corto es el viaje, mayor es el margen de error.</p>
+      </section>
+    </div>
+    <div id="p-viajes" class="pagina" hidden>
+      <section class="tarjeta">
         <ul id="viajes"></ul>
         <p class="nota">El margen es de un punto de batería. Si cargas entre dos lecturas y el % final no sube, el consumo sale más bajo de lo real.</p>
       </section>
-      <div id="records"></div>
-      <div id="cargas"></div>
     </div>
-
-    <div id="v-coche" class="vista" hidden></div>
+    <div id="p-trayecto" class="pagina" hidden>
+      <form id="registro" class="tarjeta">
+        <p class="nota">Copia los km y los kWh que marca el coche al apagarlo.</p>
+        <div class="dos cifras">
+          <label>Distancia (km)
+            <input id="reg-km" inputmode="decimal" autocomplete="off" placeholder="43" required></label>
+          <label>Energía (kWh)
+            <input id="reg-kwh" inputmode="decimal" autocomplete="off" placeholder="10,9" required></label>
+        </div>
+        <p id="reg-res" aria-live="polite"></p>
+        <label>Trayecto
+          <select id="reg-cual"></select></label>
+        <p id="reg-nota" class="nota" aria-live="polite"></p>
+        <button type="submit">Guardar trayecto</button>
+      </form>
+      <p class="nota sinc" role="status"></p>
+    </div>
+    <div id="p-acceso" class="pagina" hidden>
+      <form id="formulario" class="tarjeta">
+        <label>Clave de tus datos
+          <input id="clave" type="password" minlength="20" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>
+        <p class="nota">Es la misma que pones en GitHub como secret CLAVE_DATOS. Guárdala: sin ella no se pueden recuperar los datos. No se envía a ningún sitio.</p>
+        <label>Token de GitHub (opcional)
+          <input id="token" type="password" placeholder="github_pat_…" autocomplete="off"></label>
+        <p class="nota">Sirve para leer el coche desde aquí y guardar en GitHub lo que apuntas. Solo se envía a GitHub.</p>
+        <button type="submit">Guardar</button>
+        <button id="crear" class="plano" type="button">Crear una clave nueva y copiarla</button>
+      </form>
+    </div>
+    <div id="p-medidas" class="pagina" hidden>
+      <form id="formulario-medidas" class="tarjeta">
+        <label>Batería (kWh)
+          <input id="capacidad" inputmode="decimal" value="60,5" required></label>
+        <label>Precio de la luz (€/kWh, opcional)
+          <input id="precio" inputmode="decimal" placeholder="0,15"></label>
+        <button type="submit">Guardar</button>
+      </form>
+    </div>
+    <div id="p-copia" class="pagina" hidden>
+      <section class="tarjeta">
+        <p class="frase sinc" role="status"></p>
+        <p class="nota">Lo que apuntas se cifra aquí con tu clave antes de subir a GitHub. Hace falta el token.</p>
+        <button id="subir" type="button">Comprobar ahora</button>
+      </section>
+    </div>
   </div>
-</main>
-<script src="graficos.js?v=9"></script>
-<script src="detalle.js?v=9"></script>
-<script src="infografia.js?v=9"></script>
-<script src="ideas.js?v=9"></script>
-<script src="manual.js?v=9"></script>
-<script src="taller.js?v=9"></script>
-<script src="registro.js?v=9"></script>
-<script src="sinc.js?v=9"></script>
-<script src="app.js?v=9"></script>
+</dialog>
+<div id="aviso" role="status" hidden></div>
+<script src="graficos.js?v=10"></script>
+<script src="detalle.js?v=10"></script>
+<script src="infografia.js?v=10"></script>
+<script src="pantallas.js?v=10"></script>
+<script src="ideas.js?v=10"></script>
+<script src="manual.js?v=10"></script>
+<script src="taller.js?v=10"></script>
+<script src="registro.js?v=10"></script>
+<script src="sinc.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

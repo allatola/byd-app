@@ -32,11 +32,6 @@ const num = (n, d = 1) => n.toLocaleString("es-ES", { minimumFractionDigits: d, 
 const decimal = (t) => Number(String(t).trim().replace(",", "."));
 const fecha = (iso) => new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-function avisar(texto) {
-  $("aviso").textContent = texto || "";
-  $("aviso").hidden = !texto;
-}
-
 // ---- Cálculo (igual que lector.py) ----
 // cortes: horas de lecturas donde un trayecto termina siempre
 function viajes(ls, cortes = new Set()) {
@@ -70,17 +65,34 @@ function media(vs, minimo, cap) {
 
 // ---- Pantalla ----
 let ultimo = null;
-const repintar = () => pintar(...ultimo);
+function repintar() { // sin perder el sitio
+  const y = scrollY, c = $("cuerpo"), yc = c.scrollTop;
+  pintar(...ultimo); scrollTo(0, y); c.scrollTop = yc;
+}
+function filaViaje(v, cap, completa) {
+  const li = crear("li"), f = crear("div", undefined, "fila"), p = crear("p", fecha(v.fin.hora_utc), "nota");
+  if (v.manual) p.textContent += " · Apuntado a mano"; else if (v.resto) p.textContent += " · Resto del tramo";
+  f.append(crear("strong", v.gasto === null ? "Carga intermedia" : `${num(v.gasto * cap / v.km)} kWh/100 km`), crear("span", `${num(v.km, 0)} km`)); li.append(f);
+  if (!v.manual && !v.resto && v.gasto !== null) li.append(tramo(v.ini.soc, v.fin.soc, "real"));
+  if (completa && v.gasto !== null) p.textContent += ` · ${num(v.gasto * cap / 100)} kWh${v.manual ? "" : ` · margen${margen(v, cap)}`}`;
+  li.append(p);
+  if (completa && v.manual) {
+    const x = crear("button", "Borrar este registro", "plano corto");
+    x.type = "button"; x.addEventListener("click", () => borrarRegistro(v.manual.id)); li.append(x);
+  }
+  return li;
+}
 
 function pintar(ls, cap, precio, estado) {
   ultimo = [ls, cap, precio, estado];
-  if (!ls.length) { $("panel").hidden = true; return avisar("Aún no hay lecturas guardadas."); }
+  $("bienvenida").hidden = true; $("modo").hidden = !ejemplo;
+  if (!ls.length) { $("panel").hidden = true; return avisar("Aún no hay lecturas guardadas.", true); }
   const u = ls[ls.length - 1], rs = ejemplo ? [] : leerRegistros(), vs = conRegistros(viajes(ls, cortes(rs)), rs, cap), validos = vs.filter((v) => v.gasto !== null);
   const kmTotal = validos.reduce((s, v) => s + v.km, 0);
   const ref = media(vs, 100, cap) || (kmTotal > 0 ? media(vs, kmTotal, cap) : null);
   const util = ref && ref.valor > 0;
   $("soc").textContent = `${num(u.soc, 0)} %`;
-  celdas($("celdas"), Math.min(100, Math.max(0, u.soc)));
+  cocheLateral($("celdas"), Math.min(100, Math.max(0, u.soc)));
   $("autonomia").textContent = util ? `≈ ${num(u.soc * cap / ref.valor, 0)} km reales` : "";
   const cifras = (caja, filas) => caja.replaceChildren(...filas.map(([a, b]) => { const d = crear("div"); d.append(crear("dt", a), crear("dd", b)); return d; }));
   cifras($("datos"), [["Kilometraje", `${num(u.km, 0)} km`], ["Energía", `${num(u.soc * cap / 100)} kWh`], ["Con el 100 %", util ? `${num(100 * cap / ref.valor, 0)} km` : "–"]]);
@@ -89,29 +101,12 @@ function pintar(ls, cap, precio, estado) {
   $("coste").textContent = util && precio > 0 ? `${num(ref.valor * precio, 2)} €/100 km` : "";
   $("origen").textContent = util ? `Calculado con tus últimos ${num(ref.km, 0)} km${validos.some((v) => v.manual) ? ", el % de batería y lo que has apuntado" : " y el % de batería gastado"}.` : "Hacen falta dos lecturas con un viaje entre ellas.";
   cifras($("medias"), [50, 100, 500].map((n) => { const m = media(vs, n, cap); return [`Últimos ${n} km`, m ? num(m.valor) : "–"]; }));
-  const total = estado?.secciones?.["Consumo BYD"]?.datos["cumulative_energy_consumption.avg_ev_consumption"];
-  const comparar = [...(util ? [["Tu consumo real", ref.valor, num(ref.valor), "real"]] : []), ...(u.byd_kwh100 > 0 ? [["BYD, últimos 50 km", u.byd_kwh100, num(u.byd_kwh100), "byd"]] : []), ...(total > 0 ? [["BYD, media de toda la vida", total, num(total), "byd"]] : [])];
-  $("comparar").replaceChildren(...(comparar.length > 1 ? [barras(comparar)] : []));
-  $("viajes").replaceChildren(...[...vs].reverse().slice(0, 50).map((v) => {
-    const li = document.createElement("li"), f = document.createElement("div"), a = document.createElement("strong"), b = document.createElement("span"), p = document.createElement("p");
-    f.className = "fila"; p.className = "nota";
-    b.textContent = `${num(v.km, 0)} km`;
-    p.textContent = fecha(v.fin.hora_utc) + (v.manual ? " · Apuntado a mano" : v.resto ? " · Resto del tramo" : v.gasto === null ? ` · ${num(v.ini.soc, 0)} → ${num(v.fin.soc, 0)} %` : "");
-    if (v.gasto === null) a.textContent = "Carga intermedia";
-    else {
-      a.textContent = `${num(v.gasto * cap / v.km)} kWh/100 km`;
-      p.textContent += ` · ${num(v.gasto * cap / 100)} kWh${v.manual ? "" : ` · margen${margen(v, cap)}`}`;
-    }
-    f.append(a, b); li.append(f);
-    if (!v.manual && !v.resto && v.gasto !== null) li.append(tramo(v.ini.soc, v.fin.soc, "real"));
-    li.append(p);
-    if (v.manual) {
-      const x = crear("button", "Borrar este registro", "plano corto");
-      x.type = "button"; x.addEventListener("click", () => borrarRegistro(v.manual.id)); li.append(x);
-    }
-    return li;
-  }));
-  if (!vs.length) $("viajes").textContent = "Todavía no hay viajes.";
+  resumenes.clear();
+  const orden = [...vs].reverse(), pon = (id, n, completa) => $(id).replaceChildren(...(vs.length ? orden.slice(0, n).map((v) => filaViaje(v, cap, completa)) : [crear("li", "Todavía no hay viajes. Haz una lectura al salir y otra al llegar.")]));
+  pon("ultimos", 3); pon("viajes", 50, true);
+  poner("viajes", num(vs.length, 0));
+  const cifrasViajes = records(vs, cap);
+  if (cifrasViajes.length) poner("records", "", ...cifrasViajes);
   pintarDetalle(ls, vs, cap, precio, estado, ref);
   $("panel").hidden = false;
   graficoBateria(ls);
@@ -119,6 +114,7 @@ function pintar(ls, cap, precio, estado) {
   graficoActividad(vs, cap, precio);
   graficoDistancia(vs, cap, ref);
   planificador(u.soc, cap, precio, ref);
+  pintarMenus();
   prepararRegistro(ls, cap);
   decirSinc();
 }
@@ -164,7 +160,7 @@ async function actualizar() {
   let r;
   try { r = await leerArchivo("datos.json"); } catch (e) {
     if (e.estado !== 404) throw e;
-    return avisar("Clave guardada. Aún no hay lecturas: haz la primera en GitHub, en Actions → Lectura BYD.");
+    return avisar("Clave guardada. Aún no hay lecturas: haz la primera en GitHub, en Actions → Lectura BYD.", true);
   }
   const d = await descifrar(await r.json(), cfg.clave);
   pintar(d.lecturas, cfg.capacidad, cfg.precio, d.estado);
@@ -178,7 +174,7 @@ async function leerCoche() {
   if (ejemplo) return avisar("Estás viendo un ejemplo. Pon tu clave en Ajustes.");
   if (!cfg.token) return avisar("Para leer desde aquí hace falta el token (Ajustes). También puedes hacerlo en GitHub: Actions → Lectura BYD.");
   const boton = $("leer");
-  boton.disabled = true; boton.textContent = "Leyendo… (de 1 a 2 min)"; avisar("");
+  boton.disabled = true; boton.textContent = "Leyendo… (de 1 a 2 min)"; boton.classList.add("leyendo"); avisar("");
   try {
     const antes = (await ultimaEjecucion())?.id;
     const rama = (await (await api("")).json()).default_branch;
@@ -193,25 +189,25 @@ async function leerCoche() {
     }
     await actualizar();
     avisar("Lectura guardada.");
-  } catch (e) { avisar(e.message); }
-  boton.disabled = false; boton.textContent = "Leer el coche ahora";
+  } catch (e) { avisar(e.message, true); }
+  boton.classList.remove("leyendo"); boton.disabled = false; boton.textContent = "Leer el coche ahora";
 }
 
 // ---- Ajustes ----
-function mostrarAjustes(si) { $("ajustes").hidden = !si; }
-
-$("abrir-ajustes").addEventListener("click", () => mostrarAjustes($("ajustes").hidden));
 $("leer").addEventListener("click", leerCoche);
-$("ejemplo").addEventListener("click", () => {
-  ejemplo = true; vista.previsto = null; mostrarAjustes(false);
-  avisar("Datos de ejemplo, no son de tu coche.");
+function verEjemplo() {
+  ejemplo = true; vista.previsto = null;
   pintar(lecturasEjemplo(), 60.5, 0.15, ESTADO_EJEMPLO);
-});
-$("olvidar").addEventListener("click", () => {
+  irA("resumen"); avisar("Datos de ejemplo, no son de tu coche.");
+}
+$("ejemplo").addEventListener("click", verEjemplo);
+$("modo").addEventListener("click", () => location.reload());
+$("empezar").addEventListener("click", () => abrir("acceso"));
+function olvidar() {
   const n = leerRegistros().length, t = ejemplo ? 0 : leerTaller().length;
-  if ((n || t || ejemplo) && !todoSubido && !confirm(`También se borrará lo apuntado a mano${ejemplo ? "" : `: ${n} trayectos y ${t} registros de taller`}. Lo que no esté en GitHub no se podrá recuperar.`)) return;
+  if (!confirm(`Se borrarán de este dispositivo la clave, el token${n || t || ejemplo ? ` y lo apuntado a mano${ejemplo ? "" : ` (${n} trayectos y ${t} registros de taller)`}` : ""}.${(n || t || ejemplo) && !todoSubido ? " Lo que no esté en GitHub no se podrá recuperar." : ""}`)) return;
   localStorage.removeItem(CLAVE); localStorage.removeItem(REGISTROS); localStorage.removeItem(OTROS); localStorage.removeItem(TALLER); localStorage.removeItem(SINC); location.reload();
-});
+}
 $("crear").addEventListener("click", async () => {
   const letras = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", clave = [];
   while (clave.length < 28) for (const n of crypto.getRandomValues(new Uint8Array(40))) if (n < 224 && clave.length < 28) clave.push(letras[n % 56]);
@@ -221,26 +217,41 @@ $("crear").addEventListener("click", async () => {
 });
 $("formulario").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  const clave = $("clave").value.trim(), capacidad = decimal($("capacidad").value), precio = decimal($("precio").value || 0);
+  const clave = $("clave").value.trim(), m = leerMedidas();
   if (clave.length < 20) return avisar("La clave debe tener al menos 20 caracteres.");
-  if (!(capacidad > 10 && capacidad < 200)) return avisar("Revisa la capacidad de la batería.");
-  if (!(precio >= 0)) return avisar("Revisa el precio de la luz.");
-  cfg = { clave, token: $("token").value.trim(), capacidad, precio };
+  if (!m) return;
+  cfg = { clave, token: $("token").value.trim(), ...m };
   ejemplo = false; vista.previsto = null; avisar("");
   try {
     await actualizar();
     localStorage.setItem(CLAVE, JSON.stringify(cfg));
-    $("clave").type = "password"; mostrarAjustes(false);
-  } catch (e) { avisar(e.message); }
+    $("clave").type = "password"; cerrarTodo();
+  } catch (e) { avisar(e.message, true); }
+});
+function leerMedidas() {
+  const capacidad = decimal($("capacidad").value), precio = decimal($("precio").value || 0);
+  if (!(capacidad > 10 && capacidad < 200)) return avisar("Revisa la capacidad de la batería.");
+  if (!(precio >= 0)) return avisar("Revisa el precio de la luz.");
+  return { capacidad, precio };
+}
+$("formulario-medidas").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const m = leerMedidas();
+  if (!m) return;
+  if (cfg && !ejemplo) {
+    Object.assign(cfg, m); localStorage.setItem(CLAVE, JSON.stringify(cfg)); vista.previsto = null;
+    if (ultimo) { ultimo[1] = m.capacidad; ultimo[2] = m.precio; repintar(); }
+  }
+  cerrarTodo(); avisar(cfg && !ejemplo ? "Guardado. Cálculos actualizados." : "Se guardará cuando pongas tu clave.");
 });
 
 async function iniciar() {
   try { cfg = JSON.parse(localStorage.getItem(CLAVE)); } catch { cfg = null; }
-  if (!cfg || !cfg.clave) { cfg = null; return mostrarAjustes(true); }
+  if (!cfg || !cfg.clave) { cfg = null; cocheLateral($("coche-bienvenida"), 80); $("bienvenida").hidden = false; return; }
   $("clave").value = cfg.clave; $("token").value = cfg.token;
   $("capacidad").value = String(cfg.capacidad).replace(".", ",");
   $("precio").value = cfg.precio ? String(cfg.precio).replace(".", ",") : "";
-  try { await actualizar(); } catch (e) { avisar(e.message); }
+  try { await actualizar(); } catch (e) { avisar(e.message, true); }
 }
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && cfg && !ejemplo && !$("leer").disabled && !escribiendo()) actualizar().catch((e) => avisar(e.message));
