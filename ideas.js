@@ -232,5 +232,5 @@ function pintarIdeas(ls, cap, precio, estado, ref) {
   const u = ls[ls.length - 1], total = estado?.secciones?.["Consumo BYD"]?.datos["cumulative_energy_consumption.avg_ev_consumption"];
   $("ideas").replaceChildren(...contexto(ref, total), autonomias(u, cap, ref, estado), viajeLargo(u, cap, ref));
   $("calculos").append(gasolina(u, precio, total));
-  $("v-coche").querySelector(".tarjeta").after(...historialRuedas(ls), cuentakilometros(u), garantia(u));
+  $("v-coche").querySelector(".tarjeta").after(presionManual(ls, estado), ...historialRuedas(ls), cuentakilometros(u), revisiones(u), cargaCompleta(ls, estado), garantia(u), desgaste());
 }

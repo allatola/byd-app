@@ -164,7 +164,11 @@ i.modelo { background: var(--tinta2); }
 details h2 { margin-top: 16px; }
 h3 { font-size: 15px; margin: 18px 0 0; }
 .frase { font-weight: 650; margin: 0 0 4px; }
-.pista .ref { background: var(--eje); }
+.pista .ref { background: var(--eje); } .pista .alerta { background: var(--alerta); }
+.barras p b { white-space: nowrap; } .dos > * { min-width: 0; } .dos input { width: 100%; min-width: 0; }
+.zona-bien { fill: var(--carga); } .marca { fill: var(--tinta); stroke: var(--carta); stroke-width: 3; } .marca.malo { fill: var(--alerta); }
+.mini .aviso-rueda { color: var(--alerta); font-weight: 650; }
+.barras + .dos { margin-top: 16px; } button.plano.corto + .fichas { margin-top: 16px; }
 .fichas + .nota, .fichas + ul { margin-top: 14px; }
 .formula { display: flex; align-items: center; gap: 4px; margin: 4px 0 18px; }
 .formula div { flex: 1; min-width: 0; text-align: center; background: var(--fondo); border-radius: 12px; padding: 10px 2px; }
