@@ -1,12 +1,12 @@
 "use strict";
-// Trayectos apuntados a mano (km y kWh). Se guardan solo en este dispositivo.
+// Trayectos apuntados a mano (km y kWh). Se guardan aquí y, cifrados, en GitHub (sinc.js).
 // fin: lectura final del trayecto corregido. desde: última lectura que había al apuntar uno nuevo.
 
 const REGISTROS = "byd-registros";
 function leerRegistros() {
   try { return JSON.parse(localStorage.getItem(REGISTROS)) || []; } catch { return []; }
 }
-const guardarRegistros = (rs) => localStorage.setItem(REGISTROS, JSON.stringify(rs));
+const guardarRegistros = (rs) => { localStorage.setItem(REGISTROS, JSON.stringify(rs)); avisarCambio(); };
 const cortes = (rs) => new Set(rs.map((r) => r.fin || r.desde));
 const margen = (v, cap) => v.manual ? "" : ` ±${num(cap / v.km)}`;
 

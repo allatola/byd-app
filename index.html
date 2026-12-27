@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono.png">
 <link rel="apple-touch-icon" href="icono.png">
-<link rel="stylesheet" href="estilo.css?v=8">
+<link rel="stylesheet" href="estilo.css?v=9">
 </head>
 <body>
 <header>
@@ -33,10 +33,12 @@
         <input id="capacidad" inputmode="decimal" value="60,5" required></label>
       <label>Precio de la luz (€/kWh, opcional)
         <input id="precio" inputmode="decimal" placeholder="0,15"></label>
-      <label>Token de GitHub (opcional, para el botón de leer)
+      <label>Token de GitHub (para leer el coche y guardar lo que apuntas)
         <input id="token" type="password" placeholder="github_pat_…" autocomplete="off"></label>
-      <p class="nota">Todo se guarda solo en este dispositivo. La clave no se envía a ningún sitio; el token, solo a GitHub.</p>
+      <p class="nota">La clave y el token se guardan en este dispositivo. La clave no se envía a ningún sitio; el token, solo a GitHub. Lo que apuntas se sube a GitHub cifrado con tu clave.</p>
       <button type="submit">Guardar</button>
+      <p class="nota sinc"></p>
+      <button id="subir" class="plano" type="button">Comprobar lo guardado en GitHub</button>
       <button id="ejemplo" class="plano" type="button">Ver un ejemplo</button>
       <button id="olvidar" class="plano" type="button">Borrar mis datos de aquí</button>
     </form>
@@ -122,7 +124,7 @@
           <p id="reg-nota" class="nota" aria-live="polite"></p>
           <button type="submit">Guardar y recalcular</button>
         </form>
-        <p class="nota">Se guarda solo en este dispositivo.</p>
+        <p class="nota sinc" role="status"></p>
       </section>
       <section class="tarjeta">
         <h2>Viajes</h2>
@@ -136,13 +138,14 @@
     <div id="v-coche" class="vista" hidden></div>
   </div>
 </main>
-<script src="graficos.js?v=8"></script>
-<script src="detalle.js?v=8"></script>
-<script src="infografia.js?v=8"></script>
-<script src="ideas.js?v=8"></script>
-<script src="manual.js?v=8"></script>
-<script src="taller.js?v=8"></script>
-<script src="registro.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="graficos.js?v=9"></script>
+<script src="detalle.js?v=9"></script>
+<script src="infografia.js?v=9"></script>
+<script src="ideas.js?v=9"></script>
+<script src="manual.js?v=9"></script>
+<script src="taller.js?v=9"></script>
+<script src="registro.js?v=9"></script>
+<script src="sinc.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

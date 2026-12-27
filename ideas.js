@@ -9,7 +9,7 @@ const GARANTIAS = [["Batería (70 % de capacidad)", 8, 250000], ["Motor", 8, 150
 Object.assign(vista, { clima: "templado", ruta: 400, salida: "llena", ritmo: null });
 const OTROS = "byd-otros";
 function otros() { try { return JSON.parse(localStorage.getItem(OTROS)) || {}; } catch { return {}; } }
-const guardarOtro = (k, v) => { if (!ejemplo) localStorage.setItem(OTROS, JSON.stringify({ ...otros(), [k]: v })); };
+const guardarOtro = (k, v) => { if (ejemplo) return; localStorage.setItem(OTROS, JSON.stringify({ ...otros(), [k]: v })); avisarCambio(); };
 
 function campo(texto, tipo, valor, marcador, alCambiar) {
   const l = crear("label", texto), i = crear("input");

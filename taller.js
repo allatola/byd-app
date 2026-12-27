@@ -1,5 +1,5 @@
 "use strict";
-// Libro de taller: cambios de neumáticos y revisiones apuntados a mano. Se guardan solo en este dispositivo.
+// Libro de taller: cambios de neumáticos y revisiones apuntados a mano. Se guardan aquí y, cifrados, en GitHub (sinc.js).
 const TALLER = "byd-taller";
 const RUEDAS = [["di", "Del. izquierda"], ["dd", "Del. derecha"], ["ti", "Tras. izquierda"], ["td", "Tras. derecha"]];
 const PIEZAS = [["frenos", "Líquido de frenos"], ["aceite", "Aceite de la transmisión"], ["refrigerante", "Refrigerante"], ["filtro", "Filtro del aire acondicionado"], ["pastDel", "Pastillas delanteras"], ["pastTras", "Pastillas traseras"], ["discDel", "Discos delanteros"], ["discTras", "Discos traseros"], ["escobillas", "Escobillas"], ["bat12", "Batería de 12 V"]];
@@ -94,6 +94,7 @@ function formularioTaller(u, r, cerrar) {
       ...(esRuedas ? { ruedas: RUEDAS.map(([x]) => x).filter((x) => est.ruedas.has(x)), marca: marca.value === "Otra" ? otra.value.trim() || "Otra" : marca.value, clase: clase.value, medida: medida.value, motivo: motivo.value }
         : { visita: visita.value, hecho: [...PIEZAS, ...TRABAJOS].map(([x]) => x).filter((x) => est.hecho.has(x)) }) };
     try { localStorage.setItem(TALLER, JSON.stringify([...leerTaller().filter((x) => x.id !== nuevo.id), nuevo])); } catch { return fallo("Este navegador no deja guardar datos."); }
+    avisarCambio();
     refrescarTaller("Registro guardado. Próximas revisiones recalculadas.");
   });
   return f;
@@ -136,6 +137,7 @@ function libroTaller(u) {
         if (ejemplo) { estado.textContent = "Es un ejemplo: no se puede borrar."; return; }
         if (!borrar.dataset.seguro) { borrar.dataset.seguro = "1"; borrar.textContent = "Pulsa otra vez para borrar"; return; }
         localStorage.setItem(TALLER, JSON.stringify(leerTaller().filter((x) => x.id !== r.id)));
+        avisarCambio();
         refrescarTaller("Registro borrado.");
       });
       botones.append(editar, borrar);
@@ -144,7 +146,7 @@ function libroTaller(u) {
     }
     hijos.push(crear("h3", "Historial"), ul, ...(total ? [nota(`Total anotado: ${num(total, total % 1 ? 2 : 0)} €.`)] : []));
   } else hijos.push(nota("Anota cuándo cambiaste los neumáticos y qué te cambiaron en la última revisión. Las próximas revisiones se calcularán con eso."));
-  const s = tarjeta("Libro de taller", estado, nuevo, hueco, ...hijos, nota("Se guarda solo en este dispositivo."));
+  const s = tarjeta("Libro de taller", estado, nuevo, hueco, ...hijos, crear("p", "", "nota sinc"));
   s.id = "taller"; estado.hidden = !avisoTaller && !ejemplo;
   return s;
 }

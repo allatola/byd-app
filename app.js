@@ -120,15 +120,16 @@ function pintar(ls, cap, precio, estado) {
   graficoDistancia(vs, cap, ref);
   planificador(u.soc, cap, precio, ref);
   prepararRegistro(ls, cap);
+  decirSinc();
 }
 
 // ---- GitHub ----
-async function api(ruta, opciones = {}, acepta = "application/vnd.github+json") {
+async function api(ruta, opciones = {}, acepta = "application/vnd.github+json", token = cfg.token) {
   let r;
   try {
     r = await fetch(`https://api.github.com/repos/${REPO}${ruta}`, {
       ...opciones, cache: "no-store",
-      headers: { Accept: acepta, "X-GitHub-Api-Version": "2022-11-28", ...(cfg.token && { Authorization: `Bearer ${cfg.token}` }) },
+      headers: { Accept: acepta, "X-GitHub-Api-Version": "2022-11-28", ...(token && { Authorization: `Bearer ${token}` }) },
     });
   } catch { throw new Error("Sin conexión con GitHub."); }
   if (r.ok) return r;
@@ -141,11 +142,19 @@ async function api(ruta, opciones = {}, acepta = "application/vnd.github+json") 
   throw error;
 }
 
+// El repositorio es público: si el token no deja leer un archivo, se lee sin él
+async function leerArchivo(nombre) {
+  const pide = (token) => api(`/contents/${nombre}`, {}, "application/vnd.github.raw+json", token);
+  try { return await pide(cfg.token); } catch (e) { if (cfg.token && (e.estado === 403 || e.estado === 404)) return pide(""); throw e; }
+}
+
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-async function descifrar(d, clave) {
+async function llaveDe(sal, clave) {
   const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(clave), "PBKDF2", false, ["deriveKey"]);
-  const llave = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: bytes(d.sal), iterations: 600000 },
-    base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: sal, iterations: 600000 }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function descifrar(d, clave) {
+  const llave = await llaveDe(bytes(d.sal), clave);
   try {
     return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(d.iv) }, llave, bytes(d.datos))));
   } catch { throw new Error("La clave no es la que cifró los datos. Revísala en Ajustes."); }
@@ -153,12 +162,13 @@ async function descifrar(d, clave) {
 
 async function actualizar() {
   let r;
-  try { r = await api("/contents/datos.json", {}, "application/vnd.github.raw+json"); } catch (e) {
+  try { r = await leerArchivo("datos.json"); } catch (e) {
     if (e.estado !== 404) throw e;
     return avisar("Clave guardada. Aún no hay lecturas: haz la primera en GitHub, en Actions → Lectura BYD.");
   }
   const d = await descifrar(await r.json(), cfg.clave);
   pintar(d.lecturas, cfg.capacidad, cfg.precio, d.estado);
+  sincronizar(); // la clave ya está comprobada: ha abierto datos.json
 }
 
 const ultimaEjecucion = async () =>
@@ -199,8 +209,8 @@ $("ejemplo").addEventListener("click", () => {
 });
 $("olvidar").addEventListener("click", () => {
   const n = leerRegistros().length, t = ejemplo ? 0 : leerTaller().length;
-  if ((n || t || ejemplo) && !confirm(`También se borrará lo apuntado a mano${ejemplo ? "" : `: ${n} trayectos y ${t} registros de taller`}. No se puede recuperar.`)) return;
-  localStorage.removeItem(CLAVE); localStorage.removeItem(REGISTROS); localStorage.removeItem(OTROS); localStorage.removeItem(TALLER); location.reload();
+  if ((n || t || ejemplo) && !todoSubido && !confirm(`También se borrará lo apuntado a mano${ejemplo ? "" : `: ${n} trayectos y ${t} registros de taller`}. Lo que no esté en GitHub no se podrá recuperar.`)) return;
+  localStorage.removeItem(CLAVE); localStorage.removeItem(REGISTROS); localStorage.removeItem(OTROS); localStorage.removeItem(TALLER); localStorage.removeItem(SINC); location.reload();
 });
 $("crear").addEventListener("click", async () => {
   const letras = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", clave = [];
@@ -233,6 +243,6 @@ async function iniciar() {
   try { await actualizar(); } catch (e) { avisar(e.message); }
 }
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && cfg && !ejemplo && !$("leer").disabled) actualizar().catch((e) => avisar(e.message));
+  if (!document.hidden && cfg && !ejemplo && !$("leer").disabled && !escribiendo()) actualizar().catch((e) => avisar(e.message));
 });
 iniciar();
