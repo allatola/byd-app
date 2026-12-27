@@ -49,7 +49,10 @@ function dibujoCoche(estado) {
     const capa = capas.length ? vista.capa : "", svg = nodo("svg", { viewBox: "0 0 340 350", class: `coche${capa ? "" : " dormido"}`, role: "group", "aria-label": "El coche visto desde arriba" });
     svg.append(nodo("path", { class: "chapa", d: "M120,58Q124,22 170,20Q216,22 220,58L224,120V285Q222,326 170,328Q118,326 116,285V120z" }),
       nodo("path", { class: "luna", d: "M130,118Q170,98 210,118L203,146Q170,136 137,146z" }), nodo("path", { class: "techo", d: "M137,152Q170,143 203,152V244Q170,252 137,244z" }),
-      nodo("path", { class: "luna", d: "M137,252Q170,260 203,252L209,276Q170,290 131,276z" }));
+      nodo("path", { class: "luna", d: "M137,252Q170,260 203,252L209,276Q170,290 131,276z" }),
+      nodo("path", { class: "luna", d: "M144,156Q170,150 196,156V228Q170,233 144,228z" }), nodo("path", { class: "barras", d: "M133,154V246M207,154V246M124,62Q132,92 130,114M216,62Q208,92 210,114" }),
+      nodo("path", { class: "chapa", d: "M118,112L102,115Q99,124 104,125L117,122zM222,112L238,115Q241,124 236,125L223,122z" }),
+      nodo("path", { class: "luces", d: "M126,46Q130,33 144,29M214,46Q210,33 196,29" }), nodo("path", { class: "luces atras", d: "M121,306Q126,319 170,321Q214,319 219,306" }));
     texto.textContent = capa ? "Toca una pieza para ver su estado." : "";
     const pieza = (atributos, clase, detalle) => {
       const p = nodo("rect", { ...atributos, class: `pieza ${clase}`, ...(detalle && { tabindex: 0, role: "button", "aria-label": detalle }) });

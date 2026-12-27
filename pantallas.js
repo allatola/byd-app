@@ -93,19 +93,43 @@ function pintarMosaicos() {
   document.getElementById("mosaicos").replaceChildren(...out);
 }
 
-// El coche de lado, con la batería en el suelo
+// El Atto 3 de lado, con la batería en el suelo. Trazado mirando a la izquierda; el grupo lo gira.
+const ATTO3 = [
+  ["carroceria", "M146,398Q149,374 163,365Q195,351 250,346L322,338Q400,291 474,264Q520,252 590,253Q670,255 735,264L799,274Q806,277 799,281L791,285L836,321Q856,334 859,348L858,376Q867,398 867,432Q866,462 850,474L806,482H205L165,475Q150,462 147,440z"],
+  ["brillo", "M158,398Q250,366 380,366L735,354Q800,356 852,380Q800,372 735,372L380,384Q250,384 158,410z"],
+  ["cristal", "M326,339Q402,293 474,266L486,265Q420,296 366,340z"],
+  ["cristal", "M770,284L797,283L839,322L821,319z"],
+  ["marco", "M374,341Q440,288 500,269Q540,264 600,266L692,272Q728,280 753,312L720,322L420,338z"],
+  ["cristal", "M424,335L431,309Q478,277 548,269L535,331z"],
+  ["cristal", "M577,268L682,274L702,303V321L572,329z"],
+  ["reflejo", "M452,333L506,277L526,273L474,332z"], ["reflejo", "M606,327L640,271L656,272L626,326z"],
+  ["cromo", "M416,340L720,323L755,313"], ["cromo", "M478,262Q520,254 590,255Q670,257 757,271"],
+  ["escama", "M766,296L792,316M757,300L780,317M775,292L805,317"],
+  ["negro", "M196,484V462Q198,387 278,387Q354,387 358,466L545,462L666,470Q672,388 752,388Q824,389 827,458L866,431V445L850,475L806,483H205z"],
+  ["negro", "M147,420L160,416L181,456L178,463L150,443z"], ["negro", "M842,445L845,420L864,408L865,430z"],
+  ["hoja", "M368,487Q400,470 450,468L600,465Q640,469 662,487z"], ["hoja", "M147,446L170,474L204,484V488L164,478z"],
+  ["junta", "M361,344V464M553,331Q545,370 543,486M736,334Q739,352 716,376L692,398M322,338L240,349M318,366L356,362"],
+  ["tirador", "M498,363Q518,356 539,362Q520,369 498,363zM677,355Q697,348 719,354Q700,362 677,355z"],
+  ["optica", "M152,388Q172,366 231,361L206,381L160,389z"], ["faro", "M156,383Q178,368 226,363L200,374z"],
+  ["piloto", "M793,346L858,344V361L838,371Q815,362 793,346z"], ["pilotillo", "M806,350L857,348"],
+  ["marco", "M404,336L424,337L428,325L418,320z"], ["espejo", "M371,338Q372,314 398,311Q420,311 422,323Q420,335 398,338z"],
+];
 function cocheLateral(c, soc) {
-  const s = nodo("svg", { viewBox: "0 0 360 156", class: "lateral", "aria-hidden": "true" });
-  s.append(nodo("ellipse", { cx: 180, cy: 149, rx: 165, ry: 5, class: "sombra" }),
-    nodo("path", { class: "carroceria", d: "M18,116V88Q18,72 32,65L62,34Q70,25 86,25H176Q193,25 206,35L246,66L308,75Q338,80 342,100V116Q342,127 330,127H30Q18,127 18,116z" }),
-    nodo("path", { class: "cristal", d: "M64,63L86,41Q90,37 97,37H134V63zM142,37H174Q184,37 192,43L220,63H142z" }), nodo("path", { class: "junta", d: "M138,66V92M228,70V92M150,76h12M66,76h12" }),
-    nodo("path", { class: "faro", d: "M318,84Q332,86 338,95L322,93z" }), nodo("path", { class: "piloto", d: "M19,82h16v6h-17z" }));
-  for (let i = 0; i < 12; i++) {
-    const x = 121 + i * 10, w = Math.max(0, Math.min(1, soc / 100 * 12 - i)) * 8;
-    s.append(nodo("rect", { x, y: 100, width: 8, height: 17, rx: 2, class: "vacia" }));
-    if (w) { const q = nodo("rect", { x, y: 100, width: w, height: 17, rx: Math.min(2, w / 2), class: soc <= 15 ? "llena poca" : "llena" }); q.style.animationDelay = `${i * 45}ms`; s.append(q); }
+  const s = nodo("svg", { viewBox: "0 0 760 302", class: "lateral", "aria-hidden": "true" }), g = nodo("g", { transform: "translate(887,-236) scale(-1,1)" });
+  g.append(nodo("ellipse", { cx: 507, cy: 526, rx: 355, ry: 9, class: "sombra" }), ...ATTO3.map(([k, d]) => nodo("path", { class: k, d })));
+  for (const x of [278, 752]) {
+    const r = nodo("g", { transform: `translate(${x},470)` });
+    r.append(nodo("circle", { r: 67, class: "paso" }), nodo("circle", { r: 57, class: "goma" }), nodo("circle", { r: 45, class: "llanta" }));
+    for (let i = 0; i < 5; i++) r.append(nodo("path", { class: "radios", transform: `rotate(${i * 72})`, d: "M-5,-9L-9,-27L-25,-36L-12,-42L5,-40L3,-25L7,-10z" }));
+    r.append(nodo("circle", { r: 8, class: "buje" }));
+    g.append(r);
   }
-  for (const x of [82, 280]) s.append(nodo("circle", { cx: x, cy: 124, r: 31, class: "paso" }), nodo("circle", { cx: x, cy: 124, r: 25, class: "goma" }), nodo("circle", { cx: x, cy: 124, r: 15, class: "llanta" }), nodo("path", { class: "radios", d: `M${x},110V138M${x - 14},124H${x + 14}M${x - 10},114L${x + 10},134M${x + 10},114L${x - 10},134` }));
+  s.append(g);
+  for (let i = 0; i < 12; i++) {
+    const x = 231 + i * 24, y = 188, h = 32, w = Math.max(0, Math.min(1, soc / 100 * 12 - i)) * 20;
+    s.append(nodo("rect", { x, y, width: 20, height: h, rx: 4, class: "vacia" }));
+    if (w) { const q = nodo("rect", { x, y, width: w, height: h, rx: Math.min(4, w / 2), class: soc <= 15 ? "llena poca" : "llena" }); q.style.animationDelay = `${i * 45}ms`; s.append(q); }
+  }
   c.replaceChildren(s);
 }
 

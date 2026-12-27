@@ -34,8 +34,9 @@ h2 { font-size: 17px; margin: 0 0 10px; }
 .celdas { display: block; width: 100%; height: auto; margin: 14px 0; }
 .celdas .vacia { fill: var(--linea); } .celdas .llena { fill: var(--real); } .celdas .gastada { fill: var(--real); opacity: .3; }
 .lateral { display: block; width: 100%; max-width: 400px; margin: 2px auto 0; }
-.lateral .carroceria { fill: #dfe9f3; } .lateral .cristal { fill: #1c3a57; } .lateral .junta { fill: none; stroke: #9fb3c6; stroke-width: 2; stroke-linecap: round; } .lateral .sombra { fill: #081625; }
-.lateral .faro { fill: #fff3c4; } .lateral .piloto { fill: #e5484d; } .lateral .paso { fill: var(--noche); } .lateral .goma { fill: #07121d; } .lateral .llanta { fill: #8fa5ba; } .lateral .radios { stroke: #dfe9f3; stroke-width: 2.5; }
+.lateral .carroceria { fill: #dfe9f3; } .lateral .brillo { fill: #fff; opacity: .55; } .lateral .marco { fill: #0a1826; } .lateral .cristal { fill: #2b4d6e; } .lateral .reflejo { fill: #fff; opacity: .13; } .lateral .negro { fill: #22303e; } .lateral .hoja { fill: #f4f8fc; } .lateral .sombra { fill: #081625; }
+.lateral .cromo { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; } .lateral .escama { fill: none; stroke: #a9bccd; stroke-width: 3; } .lateral .junta { fill: none; stroke: #8fa5ba; stroke-width: 2.5; stroke-linecap: round; } .lateral .tirador { fill: #f7fafd; stroke: #8fa5ba; stroke-width: 2; } .lateral .espejo { fill: #eef4f9; stroke: #8fa5ba; stroke-width: 2; }
+.lateral .optica { fill: #14263a; } .lateral .faro { fill: #fff3c4; } .lateral .piloto { fill: #c9252b; } .lateral .pilotillo { stroke: #ff8a8a; stroke-width: 4; } .lateral .paso { fill: #0b1723; } .lateral .goma { fill: #1a2632; } .lateral .llanta { fill: #0a131c; } .lateral .radios { fill: #e6eef6; } .lateral .buje { fill: #55697c; }
 .lateral .vacia { fill: #b5c5d4; } .lateral .llena { fill: #1b64be; animation: aparecer .3s backwards; } .lateral .llena.poca { fill: #d92d20; } @keyframes aparecer { from { opacity: 0; } }
 .portada button { background: #fff; color: #10263d; margin-top: 16px; } .portada .segundo { background: none; color: #fff; border: 1px solid var(--noche2); margin-top: 10px; }
 .portada #estado { text-align: center; margin: 10px 0 0; } .leyendo { animation: latir 1.4s ease-in-out infinite alternate; } @keyframes latir { to { opacity: .35; } }
@@ -165,7 +166,7 @@ i.raya { height: 0; width: 16px; border-top: 2px dashed var(--tinta2); border-ra
 /* Coche */
 .coche { display: block; width: 100%; max-width: 360px; margin: 4px auto; }
 .chapa { fill: var(--fondo); stroke: var(--eje); stroke-width: 2; }
-.luna { fill: var(--eje); opacity: .6; } .techo { fill: var(--carta); stroke: var(--linea); }
+.luna { fill: var(--eje); opacity: .6; } .techo { fill: var(--carta); stroke: var(--linea); } .barras, .luces { fill: none; stroke: var(--eje); stroke-width: 2; stroke-linecap: round; } .luces { stroke: #d9a514; stroke-width: 4; } .luces.atras { stroke: #d92d20; }
 .coche .presion { font-size: 24px; font-weight: 700; fill: var(--tinta); }
 .pieza { fill: var(--tinta2); stroke: transparent; stroke-width: 14; pointer-events: all; cursor: pointer; paint-order: stroke; }
 .pieza:focus { outline: none; }
