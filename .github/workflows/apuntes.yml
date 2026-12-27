@@ -1,0 +1,40 @@
+name: Guardar apuntes
+
+# Lo lanza la web al apuntar algo. No lee el coche ni usa los Secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      datos:
+        description: Apuntes cifrados por la web
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apuntes
+
+jobs:
+  guardar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar
+        env:
+          DATOS: ${{ inputs.datos }}
+        run: python3 apuntes.py
+      - name: Guardar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git push --dry-run
+          if [ -z "$(git status --porcelain apuntes.json)" ]; then exit 0; fi
+          git add apuntes.json
+          git commit -m "Apuntes"
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 3
+          done
+          exit 1
