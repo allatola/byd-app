@@ -20,7 +20,8 @@ header { display: flex; align-items: center; gap: 12px; padding-top: calc(14px +
 main { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 h1 { font-size: clamp(22px, 7.6vw, 30px); line-height: 1.15; margin: 0 auto 0 0; letter-spacing: -.02em; }
 h2 { font-size: 17px; margin: 0 0 10px; }
-.vista { animation: entrar .22s ease-out; }
+.vista { animation: entrar .22s ease-out; } .vista.de-derecha { animation-name: deslizar; } .vista.de-izquierda { animation-name: deslizar-izq; } @keyframes deslizar-izq { from { transform: translateX(-40px); opacity: 0; } }
+main { overflow-x: clip; touch-action: pan-y pinch-zoom; min-height: 100dvh; }
 .tarjeta { background: var(--carta); border-radius: 22px; padding: 18px; margin: 0 0 14px; }
 .fila { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; }
 .grande { font-size: 48px; font-weight: 700; line-height: 1.05; letter-spacing: -.03em; }
@@ -34,10 +35,10 @@ h2 { font-size: 17px; margin: 0 0 10px; }
 .celdas { display: block; width: 100%; height: auto; margin: 14px 0; }
 .celdas .vacia { fill: var(--linea); } .celdas .llena { fill: var(--real); } .celdas .gastada { fill: var(--real); opacity: .3; }
 .lateral { display: block; width: 100%; max-width: 400px; margin: 2px auto 0; }
-.lateral .carroceria { fill: #dfe9f3; } .lateral .brillo { fill: #fff; opacity: .55; } .lateral .marco { fill: #0a1826; } .lateral .cristal { fill: #2b4d6e; } .lateral .reflejo { fill: #fff; opacity: .13; } .lateral .negro { fill: #22303e; } .lateral .hoja { fill: #f4f8fc; } .lateral .sombra { fill: #081625; }
-.lateral .cromo { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; } .lateral .escama { fill: none; stroke: #a9bccd; stroke-width: 3; } .lateral .junta { fill: none; stroke: #8fa5ba; stroke-width: 2.5; stroke-linecap: round; } .lateral .tirador { fill: #f7fafd; stroke: #8fa5ba; stroke-width: 2; } .lateral .espejo { fill: #eef4f9; stroke: #8fa5ba; stroke-width: 2; }
-.lateral .optica { fill: #14263a; } .lateral .faro { fill: #fff3c4; } .lateral .piloto { fill: #c9252b; } .lateral .pilotillo { stroke: #ff8a8a; stroke-width: 4; } .lateral .paso { fill: #0b1723; } .lateral .goma { fill: #1a2632; } .lateral .llanta { fill: #0a131c; } .lateral .radios { fill: #e6eef6; } .lateral .buje { fill: #55697c; }
-.lateral .vacia { fill: #b5c5d4; } .lateral .llena { fill: #1b64be; animation: aparecer .3s backwards; } .lateral .llena.poca { fill: #d92d20; } @keyframes aparecer { from { opacity: 0; } }
+.lateral .carroceria { fill: #c8202f; } .lateral .brillo { fill: #fff; opacity: .16; } .lateral .marco { fill: #0a1826; } .lateral .cristal { fill: #2b4d6e; } .lateral .reflejo { fill: #fff; opacity: .13; } .lateral .negro { fill: #22303e; } .lateral .hoja { fill: #f4f8fc; } .lateral .sombra { fill: #081625; }
+.lateral .cromo { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; } .lateral .escama { fill: none; stroke: #f0b9bd; stroke-width: 3; } .lateral .junta { fill: none; stroke: #7c1019; stroke-width: 2.5; stroke-linecap: round; } .lateral .tirador { fill: #e2505c; stroke: #7c1019; stroke-width: 2; } .lateral .espejo { fill: #d32b3a; stroke: #7c1019; stroke-width: 2; }
+.lateral .optica { fill: #14263a; } .lateral .faro { fill: #fff3c4; } .lateral .piloto { fill: #6d0a12; } .lateral .pilotillo { stroke: #ff9c9c; stroke-width: 4; } .lateral .paso { fill: #0b1723; } .lateral .goma { fill: #1a2632; } .lateral .llanta { fill: #0a131c; } .lateral .radios { fill: #e6eef6; } .lateral .buje { fill: #55697c; }
+.lateral .vacia { fill: #7c1019; } .lateral .llena { fill: #fff; animation: aparecer .3s backwards; } .lateral .llena.poca { fill: #ffc53d; } @keyframes aparecer { from { opacity: 0; } }
 .portada button { background: #fff; color: #10263d; margin-top: 16px; } .portada .segundo { background: none; color: #fff; border: 1px solid var(--noche2); margin-top: 10px; }
 .portada #estado { text-align: center; margin: 10px 0 0; } .leyendo { animation: latir 1.4s ease-in-out infinite alternate; } @keyframes latir { to { opacity: .35; } }
 
@@ -76,7 +77,7 @@ button:active:not(:disabled) { transform: scale(.98); }
 #modo { width: auto; white-space: nowrap; min-height: 40px; padding: 0 14px; border-radius: 99px; font-size: 13px; }
 
 /* Botones de Inicio */
-#mosaicos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mosaicos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 .mosaico { display: flex; flex-direction: column; align-items: stretch; text-align: left; min-height: 152px; padding: 14px; border-radius: 22px; background: var(--carta); color: var(--tinta); }
 .mosaico .cab { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; } .mosaico .icono { width: 22px; height: 22px; }
 .mosaico b { font-size: 21px; line-height: 1.2; letter-spacing: -.01em; margin-top: 10px; } .mosaico small { font-size: 13px; font-weight: 400; color: var(--tinta2); }
@@ -84,7 +85,7 @@ button:active:not(:disabled) { transform: scale(.98); }
 .pista-mini { position: relative; display: block; height: 10px; margin-bottom: 9px; border-radius: 5px; background: var(--linea); overflow: hidden; }
 .pista-mini i { position: absolute; top: 0; height: 100%; margin: 0; border-radius: 0; } .pista-mini .gasto { background: var(--real); opacity: .35; }
 .barra-m { fill: var(--real); opacity: .4; } .barra-m.ultima { opacity: 1; } .trazo.real { stroke: var(--real); }
-@media (min-width: 640px) { #mosaicos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 640px) { #mosaicos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* Listas de botones que abren fichas */
 .grupo { margin: 0 0 20px; } .grupo > h2 { margin: 0 4px 8px; font-size: 15px; color: var(--tinta2); font-weight: 600; }
@@ -165,12 +166,12 @@ i.raya { height: 0; width: 16px; border-top: 2px dashed var(--tinta2); border-ra
 
 /* Coche */
 .coche { display: block; width: 100%; max-width: 360px; margin: 4px auto; }
-.chapa { fill: var(--fondo); stroke: var(--eje); stroke-width: 2; }
-.luna { fill: var(--eje); opacity: .6; } .techo { fill: var(--carta); stroke: var(--linea); } .barras, .luces { fill: none; stroke: var(--eje); stroke-width: 2; stroke-linecap: round; } .luces { stroke: #d9a514; stroke-width: 4; } .luces.atras { stroke: #d92d20; }
+.chapa { fill: #c8202f; stroke: #8e1420; stroke-width: 2; }
+.luna { fill: #1c3a57; } .techo { fill: #ad1b28; stroke: #8e1420; } .barras, .tira { fill: none; stroke: #7c1019; stroke-width: 2; stroke-linecap: round; } .tira { stroke: #fff3c4; stroke-width: 4; } .tira.atras { stroke: #ff9c9c; }
 .coche .presion { font-size: 24px; font-weight: 700; fill: var(--tinta); }
 .pieza { fill: var(--tinta2); stroke: transparent; stroke-width: 14; pointer-events: all; cursor: pointer; paint-order: stroke; }
 .pieza:focus { outline: none; }
-.pieza.activa { fill: var(--real); } .pieza.alerta { fill: var(--alerta); }
+.pieza.hueco { fill: #f3d9db; } .pieza.alerta { fill: #ffb020; } .pieza.activa { fill: var(--real); }
 .pieza:focus-visible { stroke: var(--real); stroke-width: 3; }
 .chip { display: inline-block; margin: 0; padding: 5px 12px; border-radius: 99px; background: var(--fondo); font-size: 14px; font-weight: 600; }
 .chip + div { margin-top: 12px; }

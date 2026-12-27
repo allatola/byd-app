@@ -58,7 +58,7 @@ function pintarMenus() {
   pintarMosaicos();
 }
 
-// ---- Inicio: seis botones con su dato y un dibujo ----
+// ---- Botones con su dato y un dibujo, en Inicio y en Viajes ----
 function mosaico(nombreIcono, nombre, valor, chico, dibujo, alPulsar) {
   const b = crear("button", undefined, "mosaico"), cab = crear("span", undefined, "cab");
   b.type = "button"; cab.append(icono(nombreIcono), nombre);
@@ -74,23 +74,23 @@ const lienzoMini = () => nodo("svg", { viewBox: "0 0 120 28", class: "mini-dibuj
 let datosInicio = null;
 function pintarMosaicos() {
   if (!datosInicio) return;
-  const { ls, vs, cap, ref } = datosInicio, u = ls[ls.length - 1], hay = ref && ref.valor > 0, titular = (id) => pagina(id).querySelector(".titular")?.textContent || "", out = [];
+  const { ls, vs, cap, ref } = datosInicio, u = ls[ls.length - 1], hay = ref && ref.valor > 0, titular = (id) => pagina(id).querySelector(".titular")?.textContent || "", out = [], deViaje = [];
   const cons = vs.filter((v) => v.gasto > 0).slice(-10).map((v) => v.gasto * cap / v.km), g = lienzoMini(), max = Math.max(...cons, 1);
   cons.forEach((n, i) => { const h = Math.max(2, n / max * 28); g.append(nodo("rect", { x: 120 - (cons.length - i) * 12, y: 28 - h, width: 8, height: h, rx: 2, class: i === cons.length - 1 ? "barra-m ultima" : "barra-m" })); });
   out.push(mosaico("barras", "Consumo", hay ? num(ref.valor) : "–", "kWh/100 km reales", g, () => irA("consumo")));
   if (hay) {
     const llega = u.soc - vista.km * vista.previsto / cap, resto = Math.max(0, llega);
-    out.push(mosaico("ruta", "¿Llego?", llega >= 0 ? `Sí, al ${num(llega, 0)} %` : "No llegas", `a ${num(vista.km, 0)} km de aquí`, pistaMini(["real", 0, resto], ["gasto", resto, u.soc - resto]), () => abrir("plan")));
+    deViaje.push(mosaico("ruta", "¿Llego?", llega >= 0 ? `Sí, al ${num(llega, 0)} %` : "No llegas", `a ${num(vista.km, 0)} km de aquí`, pistaMini(["real", 0, resto], ["gasto", resto, u.soc - resto]), () => abrir("plan")));
   }
-  out.push(mosaico("rayo", "Cargar", vista.objetivo <= u.soc ? "Ya la tienes" : titular("cargar"), `hasta el ${vista.objetivo} %`, pistaMini(["real", 0, u.soc], ["carga", u.soc, vista.objetivo - u.soc]), () => abrir("cargar")));
+  out.push(mosaico("rayo", "Cargar", vista.objetivo <= u.soc ? "Ya la tienes" : titular("cargar"), `hasta el ${vista.objetivo} %, ${TOMAS[vista.toma] ? `a ${amperiosDe()} A` : "en rápida"}`, pistaMini(["real", 0, u.soc], ["carga", u.soc, vista.objetivo - u.soc]), () => abrir("cargar")));
   const n = Number(/^\d+/.exec(titular("largo"))?.[0] || 0), via = lienzoMini(); via.removeAttribute("preserveAspectRatio");
   via.append(nodo("line", { x1: 6, x2: 114, y1: 14, y2: 14, class: "via" }), ...Array.from({ length: n }, (_, i) => nodo("circle", { cx: 6 + (i + 1) / (n + 1) * 108, cy: 14, r: 6, class: "parada" })), nodo("circle", { cx: 6, cy: 14, r: 5, class: "extremo" }), nodo("circle", { cx: 114, cy: 14, r: 5, class: "extremo" }));
-  out.push(mosaico("mundo", "Viaje largo", titular("largo").split(",")[0], `en ${num(vista.ruta, 0)} km`, via, () => abrir("largo")));
+  deViaje.push(mosaico("mundo", "Viaje largo", titular("largo").split(",")[0], `en ${num(vista.ruta, 0)} km`, via, () => abrir("largo")));
   out.push(mosaico("tope", "Autonomía", hay ? `${num(100 * cap / ref.valor, 0)} km` : "Ver", "con el 100 %", pistaMini(["real", 0, u.soc]), () => abrir("autonomia")));
   const ps = ls.slice(-24), l = lienzoMini();
   if (ps.length > 1) l.append(nodo("polyline", { class: "trazo real", "vector-effect": "non-scaling-stroke", points: ps.map((p, i) => `${2 + i / (ps.length - 1) * 116},${26 - p.soc / 100 * 24}`).join(" ") }));
   out.push(mosaico("pila", "Batería", `${num(ls.length, 0)} ${ls.length === 1 ? "lectura" : "lecturas"}`, "cómo ha ido variando", l, () => abrir("bateria")));
-  document.getElementById("mosaicos").replaceChildren(...out);
+  document.getElementById("mosaicos").replaceChildren(...out); document.getElementById("mosaicos-viaje").replaceChildren(...deViaje);
 }
 
 // El Atto 3 de lado, con la batería en el suelo. Trazado mirando a la izquierda; el grupo lo gira.
@@ -168,7 +168,11 @@ hoja.addEventListener("click", (e) => { if (e.target === hoja) atras(); }); // f
 document.getElementById("volver").addEventListener("click", atras);
 if (history.state) history.replaceState(null, "");
 
+const VISTAS = [...document.querySelectorAll("#pestanas [data-vista]")].map((b) => b.dataset.vista);
+const vistaActual = () => document.querySelector('#pestanas [aria-pressed="true"]').dataset.vista;
 function irA(nombre) {
+  const paso = VISTAS.indexOf(nombre) - VISTAS.indexOf(vistaActual()), v = document.getElementById(`v-${nombre}`);
+  v.classList.toggle("de-derecha", paso > 0); v.classList.toggle("de-izquierda", paso < 0);
   for (const x of document.querySelectorAll("#pestanas [data-vista]")) {
     x.setAttribute("aria-pressed", String(x.dataset.vista === nombre));
     document.getElementById(`v-${x.dataset.vista}`).hidden = x.dataset.vista !== nombre;
@@ -178,6 +182,23 @@ function irA(nombre) {
   scrollTo(0, 0);
 }
 for (const b of document.querySelectorAll("#pestanas [data-vista]")) b.addEventListener("click", () => irA(b.dataset.vista));
+
+// Deslizar el dedo a los lados cambia de pestaña. Los bordes se dejan para el gesto «atrás» del móvil.
+let toque = null;
+document.addEventListener("touchstart", (e) => {
+  const t = e.touches[0], libre = e.touches.length === 1 && !hoja.open && !document.getElementById("panel").hidden && !e.target.closest("input, select, .tabla, #pestanas");
+  toque = libre && t.clientX > 24 && t.clientX < innerWidth - 24 ? { x: t.clientX, y: t.clientY, t: Date.now() } : null;
+}, { passive: true });
+document.addEventListener("touchcancel", () => { toque = null; });
+document.addEventListener("touchend", (e) => {
+  const a = toque; toque = null;
+  if (!a || hoja.open) return;
+  const dx = e.changedTouches[0].clientX - a.x, dy = e.changedTouches[0].clientY - a.y;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - a.t > 800) return;
+  const otra = VISTAS[VISTAS.indexOf(vistaActual()) + (dx < 0 ? 1 : -1)];
+  if (otra) irA(otra);
+}, { passive: true });
+
 document.getElementById("mas").addEventListener("click", () => abrir("menu"));
 document.getElementById("abrir-ajustes").addEventListener("click", () => abrir("ajustes"));
 

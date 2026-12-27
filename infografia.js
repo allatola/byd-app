@@ -1,7 +1,10 @@
 "use strict";
 // Infografías del coche, los viajes y las cargas. Solo dibuja los datos que han llegado.
 
-Object.assign(vista, { capa: "ruedas", objetivo: 80, potencia: 2.3, inicio: "programada" });
+Object.assign(vista, { capa: "ruedas", objetivo: 100, toma: "mono", amperios: 10, inicio: "programada" });
+// Enchufe: [nombre, kW por amperio a 230 V, máximo de amperios que admite el coche]
+const TOMAS = { mono: ["Monofásica", 0.23, 32], tri: ["Trifásica", 0.69, 16] };
+const amperiosDe = () => Math.min(vista.amperios, TOMAS[vista.toma]?.[2] ?? 0);
 
 const ICONOS = {
   cable: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4", rayo: "M13 2 5 14h6l-1 8 8-12h-6z", reloj: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
@@ -45,14 +48,15 @@ function dibujoCoche(estado) {
   const capas = [["ruedas", "Ruedas", /_tire_pressure$/], ["puertas", "Puertas", /_(front|rear)_door$|trunk_lid|forehold/], ["ventanas", "Ventanillas", /_window$/], ["asientos", "Asientos", /seat_(heat|ventilation)_state$/]].filter(([, , re]) => hay(re));
   const caja = crear("div"), control = crear("div"), texto = crear("p", "", "nota"); texto.setAttribute("aria-live", "polite");
   const decir = (k) => d[k] === undefined ? "sin dato" : valorTexto(k, d[k], d);
+  let elegida = capas.some(([k]) => k === vista.capa) ? vista.capa : capas[0]?.[0];
   const pinta = () => {
-    const capa = capas.length ? vista.capa : "", svg = nodo("svg", { viewBox: "0 0 340 350", class: `coche${capa ? "" : " dormido"}`, role: "group", "aria-label": "El coche visto desde arriba" });
+    const capa = capas.length ? elegida : "", svg = nodo("svg", { viewBox: "0 0 340 350", class: `coche${capa ? "" : " dormido"}`, role: "group", "aria-label": "El coche visto desde arriba" });
     svg.append(nodo("path", { class: "chapa", d: "M120,58Q124,22 170,20Q216,22 220,58L224,120V285Q222,326 170,328Q118,326 116,285V120z" }),
       nodo("path", { class: "luna", d: "M130,118Q170,98 210,118L203,146Q170,136 137,146z" }), nodo("path", { class: "techo", d: "M137,152Q170,143 203,152V244Q170,252 137,244z" }),
       nodo("path", { class: "luna", d: "M137,252Q170,260 203,252L209,276Q170,290 131,276z" }),
       nodo("path", { class: "luna", d: "M144,156Q170,150 196,156V228Q170,233 144,228z" }), nodo("path", { class: "barras", d: "M133,154V246M207,154V246M124,62Q132,92 130,114M216,62Q208,92 210,114" }),
       nodo("path", { class: "chapa", d: "M118,112L102,115Q99,124 104,125L117,122zM222,112L238,115Q241,124 236,125L223,122z" }),
-      nodo("path", { class: "luces", d: "M126,46Q130,33 144,29M214,46Q210,33 196,29" }), nodo("path", { class: "luces atras", d: "M121,306Q126,319 170,321Q214,319 219,306" }));
+      nodo("path", { class: "tira", d: "M126,46Q130,33 144,29M214,46Q210,33 196,29" }), nodo("path", { class: "tira atras", d: "M121,306Q126,319 170,321Q214,319 219,306" }));
     texto.textContent = capa ? "Toca una pieza para ver su estado." : "";
     const pieza = (atributos, clase, detalle) => {
       const p = nodo("rect", { ...atributos, class: `pieza ${clase}`, ...(detalle && { tabindex: 0, role: "button", "aria-label": detalle }) });
@@ -73,25 +77,24 @@ function dibujoCoche(estado) {
       } else pieza(rueda, "tenue");
       if (capa === "puertas") {
         const abierta = d[`${k}_door`] === "OPEN", c = d[`${k}_door_lock`], cierre = c === "LOCKED" ? "con cierre" : c === "UNLOCKED" ? "sin cierre" : "";
-        pieza(puerta, abierta ? "alerta" : "", `Puerta ${n}: ${decir(`${k}_door`).toLowerCase()}${cierre && `, ${cierre}`}`);
+        pieza(puerta, abierta ? "alerta" : "hueco", `Puerta ${n}: ${decir(`${k}_door`).toLowerCase()}${cierre && `, ${cierre}`}`);
         rotulo(der, y, d[`${k}_door`] === undefined ? "–" : decir(`${k}_door`), cierre, abierta ? "malo" : "");
       } else if (capa === "ventanas") {
         const v = d[`${k}_window`], p = d[`${k}_window_pct`];
-        pieza({ ...puerta, y: puerta.y + 8, height: 38 }, v === "OPEN" ? "alerta" : "", `Ventanilla ${n}: ${decir(`${k}_window`).toLowerCase()}`);
+        pieza({ ...puerta, y: puerta.y + 8, height: 38 }, v === "OPEN" ? "alerta" : "hueco", `Ventanilla ${n}: ${decir(`${k}_window`).toLowerCase()}`);
         rotulo(der, y, v === undefined ? "–" : decir(`${k}_window`), v === "OPEN" && typeof p === "number" ? `${num(p, 0)} %` : "", v === "OPEN" ? "malo" : "");
       } else pieza(puerta, "tenue");
     }
     if (capa === "asientos") for (const [k, n, der, atras] of ASIENTOS) {
       const calor = d[`${k}_seat_heat_state`], aire = d[`${k}_seat_ventilation_state`], si = (v) => v === "LOW" || v === "HIGH";
       const que = si(calor) ? "Calor" : si(aire) ? "Aire" : calor || aire ? "Apagado" : "–", nivel = si(calor) ? decir(`${k}_seat_heat_state`) : si(aire) ? decir(`${k}_seat_ventilation_state`) : "";
-      pieza({ x: der ? 173 : 141, y: atras ? 200 : 156, width: 26, height: 34, rx: 7 }, si(calor) ? "calor" : si(aire) ? "aire" : "", `Asiento ${n}: ${que.toLowerCase()} ${nivel.toLowerCase()}`);
+      pieza({ x: der ? 173 : 141, y: atras ? 200 : 156, width: 26, height: 34, rx: 7 }, si(calor) ? "calor" : si(aire) ? "aire" : "hueco", `Asiento ${n}: ${que.toLowerCase()} ${nivel.toLowerCase()}`);
       rotulo(der, atras ? 218 : 172, que, nivel);
     }
-    for (const [k, n, y] of [["forehold", "Capó", 34], ["trunk_lid", "Maletero", 302]]) pieza({ x: 138, y, width: 64, height: 12, rx: 5 }, capa !== "puertas" ? "tenue" : d[k] === "OPEN" ? "alerta" : "", capa === "puertas" ? `${n}: ${decir(k).toLowerCase()}` : "");
+    for (const [k, n, y] of [["forehold", "Capó", 34], ["trunk_lid", "Maletero", 302]]) pieza({ x: 138, y, width: 64, height: 12, rx: 5 }, capa !== "puertas" ? "tenue" : d[k] === "OPEN" ? "alerta" : "hueco", capa === "puertas" ? `${n}: ${decir(k).toLowerCase()}` : "");
     caja.replaceChildren(svg);
   };
-  if (!capas.some(([k]) => k === vista.capa) && capas.length) vista.capa = capas[0][0];
-  if (capas.length > 1) segmento(control, "Qué ver del coche", capas.map(([k, n]) => [k, n]), vista.capa, (k) => { vista.capa = k; pinta(); });
+  if (capas.length > 1) segmento(control, "Qué ver del coche", capas.map(([k, n]) => [k, n]), elegida, (k) => { vista.capa = elegida = k; pinta(); });
   pinta();
   const puertas = Object.keys(d).filter((k) => /_(front|rear)_door$|^trunk_lid$|^forehold$/.test(k)), abiertas = puertas.filter((k) => d[k] === "OPEN").length;
   const chip = !S.Estado ? crear("p", "Coche dormido: sin datos de ruedas ni puertas", "chip")
@@ -123,11 +126,16 @@ function calculadoraCarga(S, soc, cap, precio) {
   fila.append(val); et.append(fila, rango);
   res.setAttribute("aria-live", "polite");
   const barra = crear("div");
+  const etA = crear("label"), filaA = crear("span", "Intensidad ", "fila"), valA = crear("b"), rangoA = crear("input");
+  Object.assign(rangoA, { type: "range", min: 6, step: 1 });
+  filaA.append(valA); etA.append(filaA, rangoA);
+  const ponerToma = () => { const t = TOMAS[vista.toma]; etA.hidden = !t; if (t) { rangoA.max = t[2]; rangoA.value = amperiosDe(); } };
   const pinta = () => {
+    if (TOMAS[vista.toma]) valA.textContent = `${amperiosDe()} A, ${num(amperiosDe() * TOMAS[vista.toma][1])} kW`;
     vista.objetivo = Number(rango.value); val.textContent = `${vista.objetivo} %`;
     dia.replaceChildren(); barra.replaceChildren(tramo(soc, Math.max(soc, vista.objetivo), "carga"));
     if (vista.objetivo <= soc) { res.textContent = "Ya tienes esa batería"; detalle.textContent = ""; return; }
-    const rapida = vista.potencia > 22, ef = rapida ? 1 : 0.9, kwh = (vista.objetivo - soc) * cap / 100, h = kwh / (rapida ? KW_RAPIDA : vista.potencia * ef), min = Math.round(h * 60);
+    const rapida = vista.toma === "rapida", ef = rapida ? 1 : 0.9, kwh = (vista.objetivo - soc) * cap / 100, h = kwh / (rapida ? KW_RAPIDA : amperiosDe() * TOMAS[vista.toma][1] * ef), min = Math.round(h * 60);
     const ahora = new Date(), ini = hora && vista.inicio === "programada" ? Number(hora.slice(0, 2)) + Number(hora.slice(3)) / 60 : ahora.getHours() + ahora.getMinutes() / 60;
     const reloj = (x) => { const m = Math.round(x * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
     res.textContent = min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
@@ -137,7 +145,9 @@ function calculadoraCarga(S, soc, cap, precio) {
       + (rapida ? ` Calculado a ${KW_RAPIDA} kW, la media entre el 10 y el 80 % según EV Database. Por encima del 80 %, o con la batería fría, tarda más.` : " Estimación con un 10 % de pérdidas.");
   };
   rango.oninput = pinta;
-  segmento(control, "Potencia", [[2.3, "2,3 kW"], [3.7, "3,7"], [7.4, "7,4"], [11, "11"], [88, "Rápida"]], vista.potencia, (n) => { vista.potencia = n; pinta(); });
+  rangoA.oninput = () => { vista.amperios = Number(rangoA.value); pinta(); };
+  segmento(control, "Enchufe", [...Object.entries(TOMAS).map(([k, [n]]) => [k, n]), ["rapida", "Rápida"]], vista.toma, (n) => { vista.toma = n; ponerToma(); pinta(); });
+  control.append(etA); ponerToma();
   if (hora) segmento(control, "Inicio", [["programada", `A las ${hora}`], ["ahora", "Ahora"]], vista.inicio, (n) => { vista.inicio = n; pinta(); });
   pinta();
   return tarjeta("¿Cuánto tardo en cargar?", et, control, barra, res, dia, horas, detalle);

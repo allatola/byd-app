@@ -6,6 +6,23 @@ const FLUJO = "lectura.yml";
 // En usuario.github.io/repositorio se deduce solo
 const REPO = `${location.hostname.split(".")[0]}/${location.pathname.split("/")[1]}`;
 
+// ---- Lo que eliges en gráficos y calculadoras se recuerda en este dispositivo ----
+const GUSTOS = "byd-gustos", SIN_RECORDAR = new Set(["previsto"]); // el consumo previsto sale siempre de tu media
+const gustosAhora = () => JSON.stringify(Object.fromEntries(Object.entries(vista).filter(([k]) => !SIN_RECORDAR.has(k))));
+function recuperarGustos() {
+  let g; try { g = JSON.parse(localStorage.getItem(GUSTOS)); } catch { g = null; }
+  for (const [k, v] of Object.entries(g || {})) if (k in vista && !SIN_RECORDAR.has(k) && (typeof v === typeof vista[k] || k === "ritmo" && v in { tuyo: 1, templado: 1, frio: 1 })) vista[k] = v;
+  if (!TOMAS[vista.toma] && vista.toma !== "rapida") vista.toma = "mono";
+}
+recuperarGustos();
+let gustosGuardados = gustosAhora();
+function guardarGustos() {
+  const g = gustosAhora();
+  if (ejemplo || g === gustosGuardados) return;
+  try { localStorage.setItem(GUSTOS, g); gustosGuardados = g; } catch { /* sin sitio: se sigue sin recordar */ }
+}
+for (const tipo of ["click", "change"]) document.addEventListener(tipo, guardarGustos);
+
 // Dos meses inventados para el botón «Ver un ejemplo»
 function lecturasEjemplo() {
   const out = [], km = [12, 43, 8, 65, 24, 110, 18, 31, 52, 9, 78, 27, 15, 140, 36, 22], real = [21, 18, 24, 17, 19.5, 22, 20, 18.5, 17, 25, 21.5, 19];
@@ -206,7 +223,7 @@ $("empezar").addEventListener("click", () => abrir("acceso"));
 function olvidar() {
   const n = leerRegistros().length, t = ejemplo ? 0 : leerTaller().length;
   if (!confirm(`Se borrarán de este dispositivo la clave, el token${n || t || ejemplo ? ` y lo apuntado a mano${ejemplo ? "" : ` (${n} trayectos y ${t} registros de taller)`}` : ""}.${(n || t || ejemplo) && !todoSubido ? " Lo que no esté en GitHub no se podrá recuperar." : ""}`)) return;
-  localStorage.removeItem(CLAVE); localStorage.removeItem(REGISTROS); localStorage.removeItem(OTROS); localStorage.removeItem(TALLER); localStorage.removeItem(SINC); location.reload();
+  localStorage.removeItem(CLAVE); localStorage.removeItem(REGISTROS); localStorage.removeItem(OTROS); localStorage.removeItem(TALLER); localStorage.removeItem(SINC); localStorage.removeItem(GUSTOS); location.reload();
 }
 $("crear").addEventListener("click", async () => {
   const letras = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", clave = [];
@@ -221,6 +238,7 @@ $("formulario").addEventListener("submit", async (ev) => {
   if (clave.length < 20) return avisar("La clave debe tener al menos 20 caracteres.");
   if (!m) return;
   cfg = { clave, token: $("token").value.trim(), ...m };
+  if (ejemplo) { Object.assign(vista, JSON.parse(gustosGuardados)); }
   ejemplo = false; vista.previsto = null; avisar("");
   try {
     await actualizar();

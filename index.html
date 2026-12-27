@@ -8,15 +8,15 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#edf1f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c1115" media="(prefers-color-scheme: dark)">
-<title>Consumo real</title>
+<title>BYD_Brain</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono.png">
 <link rel="apple-touch-icon" href="icono.png">
-<link rel="stylesheet" href="estilo.css?v=11">
+<link rel="stylesheet" href="estilo.css?v=12">
 </head>
 <body>
 <header>
-  <h1 id="titulo">Tu Atto 3</h1>
+  <h1 id="titulo">BYD_Brain</h1>
   <button id="modo" type="button" hidden>Salir del ejemplo</button>
   <button id="abrir-ajustes" class="redondo" type="button" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></button>
 </header>
@@ -38,7 +38,7 @@
         <button id="leer" type="button">Leer el coche ahora</button>
         <p id="estado" class="nota"></p>
       </section>
-      <div id="mosaicos"></div>
+      <div id="mosaicos" class="mosaicos"></div>
     </div>
 
     <div id="v-consumo" class="vista" hidden>
@@ -56,6 +56,7 @@
     </div>
 
     <div id="v-viaje" class="vista" hidden>
+      <div id="mosaicos-viaje" class="mosaicos"></div>
       <section class="tarjeta">
         <h2>Últimos viajes</h2>
         <ul id="ultimos"></ul>
@@ -70,7 +71,7 @@
     </div>
 
     <nav id="pestanas" aria-label="Secciones">
-      <button type="button" data-vista="resumen" data-titulo="Tu Atto 3" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2"/></svg>Inicio</button>
+      <button type="button" data-vista="resumen" data-titulo="BYD_Brain" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2"/></svg>Inicio</button>
       <button type="button" data-vista="consumo" data-titulo="Consumo" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></svg>Consumo</button>
       <button id="mas" type="button" aria-label="Apuntar algo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <button type="button" data-vista="viaje" data-titulo="Viajes" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg>Viajes</button>
@@ -171,15 +172,15 @@
   </div>
 </dialog>
 <div id="aviso" role="status" hidden></div>
-<script src="graficos.js?v=11"></script>
-<script src="detalle.js?v=11"></script>
-<script src="infografia.js?v=11"></script>
-<script src="pantallas.js?v=11"></script>
-<script src="ideas.js?v=11"></script>
-<script src="manual.js?v=11"></script>
-<script src="taller.js?v=11"></script>
-<script src="registro.js?v=11"></script>
-<script src="sinc.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="graficos.js?v=12"></script>
+<script src="detalle.js?v=12"></script>
+<script src="infografia.js?v=12"></script>
+<script src="pantallas.js?v=12"></script>
+<script src="ideas.js?v=12"></script>
+<script src="manual.js?v=12"></script>
+<script src="taller.js?v=12"></script>
+<script src="registro.js?v=12"></script>
+<script src="sinc.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
