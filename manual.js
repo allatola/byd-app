@@ -1,6 +1,6 @@
 "use strict";
 // Datos del manual del propietario del BYD ATTO 3 2024 (volante a la izquierda), con su página impresa.
-const PRESION = { frio: 2.5, caliente: 2.9 };            // pág. 224: 250 kPa; pág. 206: rodando sube 0,3-0,4 bar
+const PRESION = { frio: 2.5, caliente: 3 };              // máximo sin aviso: 3,0 bar, elegido por el usuario; pág. 224: 250 kPa; pág. 206: rodando sube 0,3-0,4 bar
 const REVISIONES = [                                      // págs. 190, 191 y 207: [nombre, primera, después, clave en el libro de taller, meses]
   ["Revisión general", 30000, 30000, "revision", 24], ["Líquido de frenos", 30000, 30000, "frenos", 24], ["Aceite de la transmisión", 30000, 48000, "aceite", 24],
   ["Refrigerante del motor", 90000, 90000, "refrigerante"], ["Desgaste de ruedas", 10000, 10000, "ruedas"]];
@@ -12,7 +12,7 @@ const mesLargo = (d) => d.toLocaleDateString("es-ES", { month: "long", year: "nu
 
 function presionManual(ls, estado) {
   const e = estado?.secciones?.Estado, claves = ["left_front", "right_front", "left_rear", "right_rear"], datos = claves.map((k) => e?.datos?.[`${k}_tire_pressure`]);
-  const hay = datos.every((v) => v > 0), dos = (n) => n.toLocaleString("es-ES", { maximumFractionDigits: 2 }), g = crear("div", undefined, "mini"), x = (v) => 6 + (Math.min(3.1, Math.max(1.9, v)) - 1.9) / 1.2 * 128;
+  const hay = datos.every((v) => v > 0), dos = (n) => n.toLocaleString("es-ES", { maximumFractionDigits: 2 }), g = crear("div", undefined, "mini"), x = (v) => 6 + (Math.min(3.3, Math.max(1.9, v)) - 1.9) / 1.4 * 128;
   if (hay) ["Del. izquierda", "Del. derecha", "Tras. izquierda", "Tras. derecha"].forEach((n, i) => {
     const v = enBar(datos[i]), baja = v < PRESION.frio - 0.05, alta = v > PRESION.caliente + 0.05, d = crear("div"), svg = nodo("svg", { viewBox: "0 0 140 26", "aria-hidden": "true" });
     svg.append(nodo("rect", { x: 6, y: 9, width: 128, height: 8, rx: 4, class: "n0" }), nodo("rect", { x: x(PRESION.frio), y: 9, width: x(PRESION.caliente) - x(PRESION.frio), height: 8, class: "zona-bien" }),
@@ -22,7 +22,7 @@ function presionManual(ls, estado) {
   });
   const mal = hay ? datos.map(enBar).filter((v) => v < PRESION.frio - 0.05 || v > PRESION.caliente + 0.05).length : 0;
   poner("ruedas", !hay ? "Sin datos" : mal ? `⚠ ${mal} por revisar` : "✓ Bien", tarjeta("Presión recomendada: 2,5 bar", ...(hay ? [g] : [crear("p", "BYD no ha enviado la presión de tus ruedas. Suele llegar si lees con el coche encendido.", "nota")]),
-    nota(`${hay ? "En verde, de 2,5 bar en frío a 2,9 rodando. " : ""}Mídela en frío, tras tres horas parado. Rodando sube 0,3 o 0,4 bar y no hay que quitar aire. Con remolque: 2,5 delante y 2,7 detrás.${hay && e.hora ? ` Leído: ${fecha(e.hora)}.` : ""}`)), ...historialRuedas(ls));
+    nota(`${hay ? "En verde, de 2,5 bar en frío a 3,0 rodando. " : ""}Mídela en frío, tras tres horas parado. Rodando sube 0,3 o 0,4 bar y no hay que quitar aire. Con remolque: 2,5 delante y 2,7 detrás.${hay && e.hora ? ` Leído: ${fecha(e.hora)}.` : ""}`)), ...historialRuedas(ls));
 }
 
 function revisiones(u) {
