@@ -99,6 +99,7 @@ async function sincronizar() {
   if (sincActiva) { sincPendiente = true; return; }
   sincActiva = true; sincPendiente = false;
   const mia = cfg;
+  let subido = 0;
   try {
     for (let vuelta = 0; ; vuelta++) {
       const remoto = await leerRemoto(), de = remoto ? await descifrarApuntes(remoto, mia.clave) : {};
@@ -108,17 +109,19 @@ async function sincronizar() {
         aplicar(m);
         if (ultimo && !escribiendo()) repintar();
       }
-      if (igual(m, de)) { todoSubido = true; decirSinc(remoto ? "Guardado en GitHub, cifrado." : ""); break; }
+      if (igual(m, de)) { todoSubido = true; if (subido) registrar({ tipo: "Apuntes a GitHub", estado: "ok", texto: "Apuntes subidos, cifrados", ms: Date.now() - subido }); decirSinc(remoto ? "Guardado en GitHub, cifrado." : ""); break; }
       todoSubido = false;
       if (!mia.token) { decirSinc("Guardado solo en este dispositivo. Para subirlo a GitHub, pon tu token en Ajustes."); break; }
       if (vuelta === 4) throw new Error("hay cambios de otro dispositivo a la vez. Se volverá a intentar.");
       decirSinc("Guardado aquí. Subiendo a GitHub, tarda un minuto…");
+      subido ||= Date.now();
       await subir(m, mia.clave, remoto?.sal);
       if (cfg !== mia || ejemplo) return;
     }
   } catch (e) {
     todoSubido = false;
     decirSinc(`Guardado en este dispositivo, pero aún no en GitHub: ${e.message}`);
+    registrar({ tipo: "Apuntes a GitHub", estado: "error", texto: e.message });
   } finally {
     sincActiva = false;
     if (sincPendiente) avisarCambio();

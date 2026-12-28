@@ -18,7 +18,7 @@ const PAGINAS = {
   taller: ["Libro de taller", "llave"], revisiones: ["Próximas revisiones", "calendario"], cuidado: ["Cuidar la batería", "pila"], frenos: ["Desgaste de los frenos", "freno"], garantia: ["Garantía", "escudo"],
   vida: ["La vida de tu coche", "mundo"], datos: ["Todos los datos", "lista"],
   menu: ["¿Qué quieres apuntar?"], trayecto: ["Apuntar un trayecto"], "form-taller": ["Neumáticos y taller"],
-  ajustes: ["Ajustes"], acceso: ["Clave y token", "candado"], medidas: ["Batería y precio de la luz", "euro"], copia: ["Copia en GitHub", "nube"],
+  ajustes: ["Ajustes"], acceso: ["Clave y token", "candado"], medidas: ["Batería y precio de la luz", "euro"], copia: ["Copia en GitHub", "nube"], log: ["Registro", "lista"],
 };
 const MENUS = {
   "m-consumo": [["Lo que aprende de tus viajes", ["prevision", "soh", "velocidad"]], ["Analizar", ["comparado", "meses", "bateria", "actividad", "distancia", "temperatura", "byd"]], ["Dinero y cálculos", ["gasolina", "total", "aparcado", "calculo"]]],
@@ -224,5 +224,5 @@ pagina("menu").append(grupo("", [
   fila("pila", "Carga al 100 %", "", () => abrir("cuidado", true)),
 ]));
 pagina("ajustes").append(
-  grupo("", [fila("candado", PAGINAS.acceso[0], "", () => abrir("acceso")), fila("euro", PAGINAS.medidas[0], "", () => abrir("medidas")), fila("nube", PAGINAS.copia[0], "", () => abrir("copia"))]),
+  grupo("", [fila("candado", PAGINAS.acceso[0], "", () => abrir("acceso")), fila("euro", PAGINAS.medidas[0], "", () => abrir("medidas")), fila("nube", PAGINAS.copia[0], "", () => abrir("copia")), fila("lista", "Registro de consultas y errores", "", () => abrir("log"))]),
   grupo("", [fila("ojo", "Ver un ejemplo", "", () => { cerrarTodo(); verEjemplo(); }), fila("papelera", "Borrar mis datos de este dispositivo", "", () => olvidar(), "alerta")]));

@@ -241,6 +241,9 @@ fieldset { border: 0; margin: 0 0 14px; padding: 0; min-width: 0; } legend { pad
 .acciones { display: flex; gap: 20px; margin-top: 4px; } h3 + .mini { margin-top: 10px; } .mini .pista { margin: 8px 0 6px; }
 
 ul { list-style: none; margin: 0; padding: 0; }
+.log li { padding: 4px 0; } .log summary { gap: 12px; list-style: none; padding: 6px 0; } .log summary::-webkit-details-marker { display: none; } .log summary span { min-width: 0; } .log summary b { display: block; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; } .log small { font-size: 13px; font-weight: 400; color: var(--tinta2); }
+.log details > :not(summary) { margin-left: 38px; } .log a { display: inline-block; color: var(--real); padding: 10px 0; font-size: 14px; } .log dt, .log dd { font-size: 14px; } .log .lista div { padding: 5px 0; }
+.signo { flex: none; width: 26px; height: 26px; margin: 0; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; font-weight: 700; color: #fff; background: #0c7d5b; } .signo.aviso { background: #a85a00; } .signo.error { background: #b3261e; }
 li { padding: 12px 0; border-top: 1px solid var(--linea); }
 li:first-child { border-top: 0; }
 li strong { font-size: 18px; }

@@ -170,4 +170,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as e:
+        if isinstance(e.code, str):  # deja el motivo donde la web puede leerlo; no lleva datos privados
+            print(f"::error::{e.code}")
+        raise
