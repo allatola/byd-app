@@ -10,6 +10,7 @@ Object.assign(ICONOS, {
 // id: [título, icono]
 const PAGINAS = {
   plan: ["¿Llego?", "ruta"], cargar: ["Cargar", "rayo"], autonomia: ["Autonomía", "tope"], largo: ["Viaje largo", "mundo"], bateria: ["Batería en el tiempo", "pila"],
+  soh: ["Salud de la batería", "pila"], prevision: ["Previsión de consumo", "tope"], velocidad: ["Según la velocidad", "reloj"],
   comparado: ["¿Es mucho o poco?", "tope"], meses: ["Mes a mes", "barras"], actividad: ["Actividad", "calendario"], distancia: ["Según la distancia", "ruta"], temperatura: ["Según la temperatura", "temperatura"],
   byd: ["Lo que dice BYD", "ojo"], total: ["Total registrado", "rayo"], aparcado: ["Lo que pierde aparcado", "reloj"], gasolina: ["¿Y si fuera de gasolina?", "surtidor"], calculo: ["Cómo se calcula", "calculo"],
   viajes: ["Todos los viajes", "ruta"], cargas: ["Cargas detectadas", "cable"], dias: ["Días con el coche", "calendario"], records: ["Tus viajes en cifras", "tope"],
@@ -20,7 +21,7 @@ const PAGINAS = {
   ajustes: ["Ajustes"], acceso: ["Clave y token", "candado"], medidas: ["Batería y precio de la luz", "euro"], copia: ["Copia en GitHub", "nube"],
 };
 const MENUS = {
-  "m-consumo": [["Analizar", ["comparado", "meses", "actividad", "distancia", "temperatura", "byd"]], ["Dinero y cálculos", ["gasolina", "total", "aparcado", "calculo"]]],
+  "m-consumo": [["Lo que aprende de tus viajes", ["prevision", "soh", "velocidad"]], ["Analizar", ["comparado", "meses", "bateria", "actividad", "distancia", "temperatura", "byd"]], ["Dinero y cálculos", ["gasolina", "total", "aparcado", "calculo"]]],
   "m-viaje": [["Más", ["viajes", "cargas", "dias", "records"]]],
   "m-coche": [["Ahora", ["ruedas", "avisos", "conexion", "interior"]], ["Mantenimiento", ["taller", "revisiones", "cuidado", "frenos", "garantia"]], ["Más", ["vida", "datos"]]],
 };
@@ -87,9 +88,8 @@ function pintarMosaicos() {
   via.append(nodo("line", { x1: 6, x2: 114, y1: 14, y2: 14, class: "via" }), ...Array.from({ length: n }, (_, i) => nodo("circle", { cx: 6 + (i + 1) / (n + 1) * 108, cy: 14, r: 6, class: "parada" })), nodo("circle", { cx: 6, cy: 14, r: 5, class: "extremo" }), nodo("circle", { cx: 114, cy: 14, r: 5, class: "extremo" }));
   deViaje.push(mosaico("mundo", "Viaje largo", titular("largo").split(",")[0], `en ${num(vista.ruta, 0)} km`, via, () => abrir("largo")));
   out.push(mosaico("tope", "Autonomía", hay ? `${num(100 * cap / ref.valor, 0)} km` : "Ver", "con el 100 %", pistaMini(["real", 0, u.soc]), () => abrir("autonomia")));
-  const ps = ls.slice(-24), l = lienzoMini();
-  if (ps.length > 1) l.append(nodo("polyline", { class: "trazo real", "vector-effect": "non-scaling-stroke", points: ps.map((p, i) => `${2 + i / (ps.length - 1) * 116},${26 - p.soc / 100 * 24}`).join(" ") }));
-  out.push(mosaico("pila", "Batería", `${num(ls.length, 0)} ${ls.length === 1 ? "lectura" : "lecturas"}`, "cómo ha ido variando", l, () => abrir("bateria")));
+  const e = datosInicio.salud, soh = e?.hay ? Math.min(100, e.soh) : 0;
+  out.push(mosaico("pila", "Salud", soh ? `${num(soh, 0)} %` : "Faltan datos", soh ? `${num(e.cap)} kWh, ±${num(Math.max(1, e.error), 0)} %` : "apunta tus viajes con +", pistaMini([soh ? "real" : "gasto", 0, soh || Math.min(100, (e?.pct || 0) / 40 * 100)]), () => abrir("soh")));
   document.getElementById("mosaicos").replaceChildren(...out); document.getElementById("mosaicos-viaje").replaceChildren(...deViaje);
 }
 
@@ -218,7 +218,7 @@ document.getElementById("aviso").addEventListener("click", (e) => { e.currentTar
 
 // ---- Menús fijos ----
 pagina("menu").append(grupo("", [
-  fila("ruta", "Un trayecto: km y kWh", "", () => abrir("trayecto", true)),
+  fila("ruta", "Un trayecto: km, kWh y tiempo", "", () => abrir("trayecto", true)),
   fila("rueda", "Cambio de neumáticos", "", () => abrirTaller(null, "ruedas", true)),
   fila("llave", "Revisión o taller", "", () => abrirTaller(null, "revision", true)),
   fila("pila", "Carga al 100 %", "", () => abrir("cuidado", true)),

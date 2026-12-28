@@ -7,7 +7,7 @@ const FLUJO = "lectura.yml";
 const REPO = `${location.hostname.split(".")[0]}/${location.pathname.split("/")[1]}`;
 
 // ---- Lo que eliges en gráficos y calculadoras se recuerda en este dispositivo ----
-const GUSTOS = "byd-gustos", SIN_RECORDAR = new Set(["previsto"]); // el consumo previsto sale siempre de tu media
+const GUSTOS = "byd-gustos", SIN_RECORDAR = new Set(["previsto", "pTemp"]); // salen siempre de tu media y de la última lectura
 const gustosAhora = () => JSON.stringify(Object.fromEntries(Object.entries(vista).filter(([k]) => !SIN_RECORDAR.has(k))));
 function recuperarGustos() {
   let g; try { g = JSON.parse(localStorage.getItem(GUSTOS)); } catch { g = null; }
@@ -92,6 +92,7 @@ function filaViaje(v, cap, completa) {
   f.append(crear("strong", v.gasto === null ? "Carga intermedia" : `${num(v.gasto * cap / v.km)} kWh/100 km`), crear("span", `${num(v.km, 0)} km`)); li.append(f);
   if (!v.manual && !v.resto && v.gasto !== null) li.append(tramo(v.ini.soc, v.fin.soc, "real"));
   if (completa && v.gasto !== null) p.textContent += ` · ${num(v.gasto * cap / 100)} kWh${v.manual ? "" : ` · margen${margen(v, cap)}`}`;
+  if (completa && v.manual?.min > 0) p.textContent += ` · ${duracion(v.manual.min)}, ${num(v.km / v.manual.min * 60, 0)} km/h`;
   li.append(p);
   if (completa && v.manual) {
     const x = crear("button", "Borrar este registro", "plano corto");
@@ -125,6 +126,7 @@ function pintar(ls, cap, precio, estado) {
   const cifrasViajes = records(vs, cap);
   if (cifrasViajes.length) poner("records", "", ...cifrasViajes);
   pintarDetalle(ls, vs, cap, precio, estado, ref);
+  pintarCerebro(ls, ejemplo ? registrosEjemplo(ls) : rs, cap, precio, ref);
   $("panel").hidden = false;
   graficoBateria(ls);
   graficoViajes(vs, cap, ref);
@@ -173,47 +175,89 @@ async function descifrar(d, clave) {
   } catch { throw new Error("La clave no es la que cifró los datos. Revísala en Ajustes."); }
 }
 
+// El número que cambia al final evita que GitHub conteste con una copia guardada de hace un minuto
+const bajarDatos = async () => (await leerArchivo(`datos.json?t=${Date.now()}`)).json();
+async function mostrar(d) {
+  const x = await descifrar(d, cfg.clave);
+  pintar(x.lecturas, cfg.capacidad, cfg.precio, x.estado);
+  sincronizar(); // la clave ya está comprobada: ha abierto datos.json
+}
 async function actualizar() {
-  let r;
-  try { r = await leerArchivo("datos.json"); } catch (e) {
+  let d;
+  try { d = await bajarDatos(); } catch (e) {
     if (e.estado !== 404) throw e;
     return avisar("Clave guardada. Aún no hay lecturas: haz la primera en GitHub, en Actions → Lectura BYD.", true);
   }
-  const d = await descifrar(await r.json(), cfg.clave);
-  pintar(d.lecturas, cfg.capacidad, cfg.precio, d.estado);
-  sincronizar(); // la clave ya está comprobada: ha abierto datos.json
+  await mostrar(d);
 }
 
 const ultimaEjecucion = async () =>
-  (await (await api(`/actions/workflows/${FLUJO}/runs?event=workflow_dispatch&per_page=1`)).json()).workflow_runs[0];
+  (await (await api(`/actions/workflows/${FLUJO}/runs?event=workflow_dispatch&per_page=1&t=${Date.now()}`)).json()).workflow_runs[0];
 
-async function leerCoche() {
-  if (ejemplo) return avisar("Estás viendo un ejemplo. Pon tu clave en Ajustes.");
-  if (!cfg.token) return avisar("Para leer desde aquí hace falta el token (Ajustes). También puedes hacerlo en GitHub: Actions → Lectura BYD.");
-  const boton = $("leer");
-  boton.disabled = true; boton.textContent = "Leyendo… (de 1 a 2 min)"; boton.classList.add("leyendo"); avisar("");
-  try {
-    const antes = (await ultimaEjecucion())?.id;
-    const rama = (await (await api("")).json()).default_branch;
-    await api(`/actions/workflows/${FLUJO}/dispatches`, { method: "POST", body: JSON.stringify({ ref: rama }) });
-    for (let i = 0; ; i++) {
-      if (i === 36) throw new Error("GitHub está tardando. Vuelve a abrir la app en unos minutos.");
-      await new Promise((ok) => setTimeout(ok, 5000));
-      const e = await ultimaEjecucion();
-      if (!e || e.id === antes || e.status !== "completed") continue;
+// Una lectura en marcha se apunta aquí: si el móvil se bloquea o se cierra la web, al volver se sigue esperando.
+// { t: cuándo se pidió, antes: ejecución anterior, sal: marca de los datos que había, hora: última lectura que había }
+const PENDIENTE = "byd-lectura";
+let PAUSA = 5000;
+const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const pasajero = (e) => ![401, 404].includes(e.estado); // sin conexión, saturación…: se vuelve a intentar
+async function pedirLectura() {
+  const antes = (await ultimaEjecucion())?.id ?? null, rama = (await (await api("")).json()).default_branch;
+  const sal = await bajarDatos().then((d) => d.sal, (e) => { if (e.estado === 404) return null; throw e; });
+  await api(`/actions/workflows/${FLUJO}/dispatches`, { method: "POST", body: JSON.stringify({ ref: rama }) });
+  const p = { t: Date.now(), antes, sal, hora: ultimo ? ultimo[0][ultimo[0].length - 1]?.hora_utc : null };
+  localStorage.setItem(PENDIENTE, JSON.stringify(p));
+  return p;
+}
+async function esperarLectura(p) {
+  for (let i = 0; ; i++) {
+    if (i === 60) throw new Error("GitHub está tardando. Vuelve a abrir la app en unos minutos.");
+    let e;
+    try { e = await ultimaEjecucion(); } catch (x) { if (!pasajero(x)) throw x; }
+    if (e && e.id !== p.antes && e.status === "completed") {
       if (e.conclusion !== "success") throw new Error("La lectura ha fallado. Mira el error en la pestaña Actions de GitHub.");
       break;
     }
-    await actualizar();
-    avisar("Lectura guardada.");
+    await pausa(PAUSA);
+  }
+  // Terminada no significa que GitHub ya entregue el archivo nuevo: se pide hasta que cambie
+  for (let i = 0; i < 20; i++) {
+    let d;
+    try { d = await bajarDatos(); } catch (x) { if (!pasajero(x)) throw x; }
+    if (d && d.sal !== p.sal) return d;
+    await pausa(Math.min(PAUSA, PAUSA / 2 + i * PAUSA / 10));
+  }
+  throw new Error("La lectura está hecha, pero GitHub aún no la entrega. Vuelve a abrir la app en un minuto.");
+}
+async function leerCoche(pendiente = null) {
+  if (ejemplo) return avisar("Estás viendo un ejemplo. Pon tu clave en Ajustes.");
+  if (!cfg.token) return avisar("Para leer desde aquí hace falta el token (Ajustes). También puedes hacerlo en GitHub: Actions → Lectura BYD.");
+  const boton = $("leer"), mia = cfg;
+  if (boton.disabled) return;
+  boton.disabled = true; boton.textContent = "Leyendo… (de 1 a 2 min)"; boton.classList.add("leyendo"); avisar("");
+  let pantalla = null;
+  try { pantalla = await navigator.wakeLock.request("screen"); } catch { /* sin permiso: la pantalla puede apagarse */ }
+  try {
+    const p = pendiente || await pedirLectura(), d = await esperarLectura(p);
+    if (cfg.clave === mia.clave && !ejemplo) {
+      await mostrar(d);
+      const u = ultimo[0][ultimo[0].length - 1], anterior = p.hora && ultimo[0].find((l) => l.hora_utc === p.hora);
+      avisar(u.hora_utc === p.hora ? `Leído, pero BYD sigue dando el dato de ${fecha(u.hora_utc)}. El coche no ha enviado nada más nuevo.`
+        : anterior && u.km > anterior.km ? `Lectura guardada: ${num(u.km - anterior.km, 0)} km más. Con el botón + puedes apuntar los kWh y el tiempo.` : "Lectura guardada.");
+    }
   } catch (e) { avisar(e.message, true); }
+  localStorage.removeItem(PENDIENTE);
+  pantalla?.release().catch(() => {});
   boton.classList.remove("leyendo"); boton.disabled = false; boton.textContent = "Leer el coche ahora";
+}
+function seguirLectura() {
+  let p; try { p = JSON.parse(localStorage.getItem(PENDIENTE)); } catch { p = null; }
+  if (p && Date.now() - p.t < 30 * 60000 && cfg?.token) leerCoche(p); else localStorage.removeItem(PENDIENTE);
 }
 
 // ---- Ajustes ----
-$("leer").addEventListener("click", leerCoche);
+$("leer").addEventListener("click", () => leerCoche());
 function verEjemplo() {
-  ejemplo = true; vista.previsto = null;
+  ejemplo = true; vista.previsto = vista.pTemp = null;
   pintar(lecturasEjemplo(), 60.5, 0.15, ESTADO_EJEMPLO);
   irA("resumen"); avisar("Datos de ejemplo, no son de tu coche.");
 }
@@ -223,7 +267,7 @@ $("empezar").addEventListener("click", () => abrir("acceso"));
 function olvidar() {
   const n = leerRegistros().length, t = ejemplo ? 0 : leerTaller().length;
   if (!confirm(`Se borrarán de este dispositivo la clave, el token${n || t || ejemplo ? ` y lo apuntado a mano${ejemplo ? "" : ` (${n} trayectos y ${t} registros de taller)`}` : ""}.${(n || t || ejemplo) && !todoSubido ? " Lo que no esté en GitHub no se podrá recuperar." : ""}`)) return;
-  localStorage.removeItem(CLAVE); localStorage.removeItem(REGISTROS); localStorage.removeItem(OTROS); localStorage.removeItem(TALLER); localStorage.removeItem(SINC); localStorage.removeItem(GUSTOS); location.reload();
+  localStorage.removeItem(CLAVE); localStorage.removeItem(REGISTROS); localStorage.removeItem(OTROS); localStorage.removeItem(TALLER); localStorage.removeItem(SINC); localStorage.removeItem(GUSTOS); localStorage.removeItem(PENDIENTE); location.reload();
 }
 $("crear").addEventListener("click", async () => {
   const letras = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", clave = [];
@@ -239,7 +283,7 @@ $("formulario").addEventListener("submit", async (ev) => {
   if (!m) return;
   cfg = { clave, token: $("token").value.trim(), ...m };
   if (ejemplo) { Object.assign(vista, JSON.parse(gustosGuardados)); }
-  ejemplo = false; vista.previsto = null; avisar("");
+  ejemplo = false; vista.previsto = vista.pTemp = null; avisar("");
   try {
     await actualizar();
     localStorage.setItem(CLAVE, JSON.stringify(cfg));
@@ -270,6 +314,7 @@ async function iniciar() {
   $("capacidad").value = String(cfg.capacidad).replace(".", ",");
   $("precio").value = cfg.precio ? String(cfg.precio).replace(".", ",") : "";
   try { await actualizar(); } catch (e) { avisar(e.message, true); }
+  seguirLectura();
 }
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && cfg && !ejemplo && !$("leer").disabled && !escribiendo()) actualizar().catch((e) => avisar(e.message));

@@ -10,15 +10,20 @@ const guardarRegistros = (rs) => { localStorage.setItem(REGISTROS, JSON.stringif
 const cortes = (rs) => new Set(rs.map((r) => r.fin || r.desde));
 const margen = (v, cap) => v.manual ? "" : ` ±${num(cap / v.km)}`;
 
+// Tramo entre lecturas al que pertenece un registro
+function tramoDe(r, vs) {
+  const ms = (iso) => new Date(iso).getTime();
+  return r.fin ? vs.find((x) => x.fin.hora_utc === r.fin) : vs.find((x) => ms(x.ini.hora_utc) >= ms(r.desde));
+}
 // Pone los registros en lugar del cálculo por %. Lo que sobre del tramo sigue contando por %.
 function conRegistros(vs, rs, cap) {
   const ms = (iso) => new Date(iso).getTime(), porTramo = new Map(), sueltos = [];
   for (const r of rs) {
-    const v = r.fin ? vs.find((x) => x.fin.hora_utc === r.fin) : vs.find((x) => ms(x.ini.hora_utc) >= ms(r.desde));
+    const v = tramoDe(r, vs);
     if (v) porTramo.set(v, [...(porTramo.get(v) || []), r]); else sueltos.push(r);
   }
   const hacer = (r, v) => ({ manual: r, ini: v ? v.ini : null, km: r.km, gasto: r.kwh / cap * 100,
-    fin: { hora_utc: v ? v.fin.hora_utc : r.hora, soc: v ? v.fin.soc : null, byd_kwh100: v ? v.fin.byd_kwh100 : null } });
+    fin: { hora_utc: v ? v.fin.hora_utc : r.hora, soc: v ? v.fin.soc : null, byd_kwh100: v ? v.fin.byd_kwh100 : null, extra: v?.fin.extra } });
   const out = [];
   for (const v of vs) {
     const suyos = porTramo.get(v);
@@ -38,10 +43,11 @@ function prepararRegistro(ls, cap) {
   cual.replaceChildren(...opciones.map(([k, t]) => { const o = crear("option", t); o.value = k; return o; }));
   if (v && rs.some((r) => r.fin === v.fin.hora_utc)) cual.value = "nuevo";
 
-  const datos = () => ({ km: decimal($("reg-km").value), kwh: decimal($("reg-kwh").value), v: cual.value === "ultimo" ? v : null });
+  const datos = () => ({ km: decimal($("reg-km").value), kwh: decimal($("reg-kwh").value), min: decimal($("reg-h").value || 0) * 60 + decimal($("reg-min").value || 0),
+    soc0: $("reg-soc0").value.trim(), soc1: $("reg-soc1").value.trim(), v: cual.value === "ultimo" ? v : null });
   const ver = () => {
-    const { km, kwh, v: t } = datos(), hay = km > 0 && kwh > 0, avisos = [];
-    $("reg-res").textContent = hay ? `${num(kwh / km * 100)} kWh/100 km` : "";
+    const { km, kwh, min, v: t } = datos(), hay = km > 0 && kwh > 0, avisos = [];
+    $("reg-res").textContent = hay ? `${num(kwh / km * 100)} kWh/100 km${min > 0 ? ` a ${num(km / min * 60, 0)} km/h` : ""}` : "";
     if (hay && t) {
       if (Math.abs(km - t.km) > Math.max(2, t.km * 0.1)) avisos.push(`Las lecturas dan ${num(t.km, 0)} km. Si es otro trayecto, elige «Uno nuevo».`);
       if (t.gasto > 0) {
@@ -52,13 +58,16 @@ function prepararRegistro(ls, cap) {
     }
     $("reg-nota").textContent = avisos.join(" ");
   };
-  $("reg-km").oninput = ver; $("reg-kwh").oninput = ver; cual.onchange = ver;
+  for (const id of ["reg-km", "reg-kwh", "reg-h", "reg-min"]) $(id).oninput = ver; cual.onchange = ver;
   $("registro").onsubmit = (ev) => {
     ev.preventDefault();
     if (ejemplo) return avisar("Estás viendo un ejemplo. Pon tu clave en Ajustes para apuntar tus trayectos.");
-    const { km, kwh, v: t } = datos(), consumo = kwh / km * 100;
+    const { km, kwh, min, soc0, soc1, v: t } = datos(), a = decimal(soc0), b = decimal(soc1), consumo = kwh / km * 100;
     if (!(km > 0 && km < 2000 && kwh > 0 && consumo >= 2 && consumo <= 100)) { $("reg-nota").textContent = "Revisa los km y los kWh: el consumo que sale no es posible."; return; }
-    const r = { id: Date.now(), hora: new Date().toISOString(), km, kwh, fin: t ? t.fin.hora_utc : null, desde: t ? null : ls[ls.length - 1].hora_utc };
+    if (!(min >= 0) || (min > 0 && (km / min * 60 > 170 || km / min * 60 < 2))) { $("reg-nota").textContent = "Revisa la duración: la velocidad que sale no es posible."; return; }
+    if ((soc0 || soc1) && !(soc0 && soc1 && a <= 100 && b >= 0 && a > b)) { $("reg-nota").textContent = "Revisa la batería: pon el % al salir y el % al llegar, o deja los dos vacíos."; return; }
+    const r = { id: Date.now(), hora: new Date().toISOString(), km, kwh, fin: t ? t.fin.hora_utc : null, desde: t ? null : ls[ls.length - 1].hora_utc,
+      ...(min > 0 && { min: Math.round(min) }), ...(soc0 && { soc0: a, soc1: b }) };
     guardarRegistros([...leerRegistros().filter((x) => !r.fin || x.fin !== r.fin), r]);
     $("registro").reset();
     repintar();

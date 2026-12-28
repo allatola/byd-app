@@ -186,6 +186,7 @@ function datosEnTexto(S) {
 function pintarDetalle(ls, vs, cap, precio, estado, ref) {
   pintarCalculos(ls, vs, cap, precio, ref);
   pintarCargas(ls, cap, precio);
+  poner("bateria", `${num(ls.length, 0)} ${ls.length === 1 ? "lectura" : "lecturas"}`);
   pintarCoche(ls, estado, cap, precio);
   pintarIdeas(ls, vs, cap, precio, estado, ref);
 }

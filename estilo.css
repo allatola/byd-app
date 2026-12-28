@@ -48,7 +48,7 @@ button.plano { background: none; color: var(--tinta); text-decoration: underline
 button.corto { width: auto; min-height: 40px; padding: 0; font-size: 14px; }
 #apuntar { margin-top: 8px; }
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-#reg-res { font-size: 22px; font-weight: 700; margin: 0; }
+#reg-res { font-size: 22px; font-weight: 700; margin: 0 0 8px; } #reg-res:empty { display: none; }
 :focus-visible { outline: 3px solid var(--real); outline-offset: 2px; }
 label { display: block; margin: 0 0 12px; font-size: 14px; }
 input, select { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding: 8px 12px; font: inherit; font-size: 16px; color: var(--tinta); background: var(--fondo); border: 1px solid var(--eje); border-radius: 10px; }
@@ -145,7 +145,7 @@ i.raya { height: 0; width: 16px; border-top: 2px dashed var(--tinta2); border-ra
 .zona:focus { outline: none; }
 .zona.activa { fill: var(--tinta); fill-opacity: .08; }
 .zona:focus-visible { stroke: var(--real); stroke-width: 2; }
-.burbuja { stroke: var(--carta); stroke-width: 2; }
+.burbuja { stroke: var(--carta); stroke-width: 2; } .suelto { fill: var(--real); opacity: .3; }
 #g-bateria svg { touch-action: pan-y; cursor: crosshair; }
 .area { fill: var(--real); opacity: .12; }
 .linea { stroke: var(--real); stroke-width: 2.5; stroke-linecap: round; } .linea.carga { stroke: var(--carga); }
