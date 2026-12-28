@@ -40,7 +40,8 @@ main { overflow-x: clip; touch-action: pan-y pinch-zoom; min-height: 100dvh; }
 .lateral .optica { fill: #14263a; } .lateral .faro { fill: #fff3c4; } .lateral .piloto { fill: #6d0a12; } .lateral .pilotillo { stroke: #ff9c9c; stroke-width: 4; } .lateral .paso { fill: #0b1723; } .lateral .goma { fill: #1a2632; } .lateral .llanta { fill: #0a131c; } .lateral .radios { fill: #e6eef6; } .lateral .buje { fill: #55697c; }
 .lateral .vacia { fill: #7c1019; } .lateral .llena { fill: #fff; animation: aparecer .3s backwards; } .lateral .llena.poca { fill: #ffc53d; } @keyframes aparecer { from { opacity: 0; } }
 .portada button { background: #fff; color: #10263d; margin-top: 16px; } .portada .segundo { background: none; color: #fff; border: 1px solid var(--noche2); margin-top: 10px; }
-.portada #estado { text-align: center; margin: 10px 0 0; } .leyendo { animation: latir 1.4s ease-in-out infinite alternate; } @keyframes latir { to { opacity: .35; } }
+.portada #estado { text-align: center; margin: 10px 0 0; } #leyendo { min-height: 48px; margin-top: 16px; } #paso { margin: 0 0 10px; font-weight: 600; text-align: center; }
+#progreso { height: 12px; border-radius: 6px; background: var(--celda-vacia); overflow: hidden; } #barra { height: 100%; width: 0; border-radius: 6px; background: var(--celda); transition: width .3s linear; }
 
 button { min-height: 48px; width: 100%; border: 0; border-radius: 12px; background: var(--boton); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 button:disabled { opacity: .6; cursor: default; }

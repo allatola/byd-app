@@ -197,7 +197,33 @@ const ultimaEjecucion = async () =>
 // Una lectura en marcha se apunta aquí: si el móvil se bloquea o se cierra la web, al volver se sigue esperando.
 // { t: cuándo se pidió, antes: ejecución anterior, sal: marca de los datos que había, hora: última lectura que había }
 const PENDIENTE = "byd-lectura";
-let PAUSA = 5000;
+let PAUSA = 3000;
+// Pasos de una lectura: [texto, % en que empieza, segundos que suele durar]. El paso lo dice GitHub;
+// dentro de cada uno la barra se acerca al siguiente sin llegar hasta que empieza de verdad.
+const PASOS = { pedir: ["Pidiendo la lectura", 0, 2], cola: ["Esperando turno en GitHub", 6, 10], preparar: ["Preparando el lector", 26, 9], coche: ["Preguntando al coche", 46, 12], guardar: ["Guardando los datos cifrados", 86, 3], recibir: ["Recibiendo los datos", 93, 5], fin: ["Listo", 100, 1] };
+const progreso = { paso: null, desde: 0, reloj: 0 };
+function pintarProgreso() {
+  const orden = Object.values(PASOS), [, a, seg] = PASOS[progreso.paso], b = orden[orden.indexOf(PASOS[progreso.paso]) + 1]?.[1] ?? 100;
+  const v = a + (b - a) * 0.95 * (1 - Math.exp(-(Date.now() - progreso.desde) / 1000 / seg));
+  $("barra").style.width = `${v}%`; $("progreso").setAttribute("aria-valuenow", Math.round(v));
+}
+function irAlPaso(paso) {
+  const orden = Object.keys(PASOS);
+  if (progreso.paso && orden.indexOf(paso) <= orden.indexOf(progreso.paso)) return; // nunca hacia atrás
+  progreso.paso = paso; progreso.desde = Date.now(); $("paso").textContent = PASOS[paso][0]; pintarProgreso();
+}
+function mostrarProgreso(si) {
+  clearInterval(progreso.reloj); progreso.paso = null;
+  $("leyendo").hidden = !si; $("leer").hidden = si;
+  if (si) { $("barra").style.width = "0"; irAlPaso("pedir"); progreso.reloj = setInterval(pintarProgreso, 250); }
+}
+// Paso en que va la ejecución, según GitHub. Devuelve true si los datos ya están guardados.
+async function seguirPasos(id) {
+  const pasos = (await (await api(`/actions/runs/${id}/jobs?t=${Date.now()}`)).json()).jobs?.[0]?.steps || [];
+  const va = (n) => pasos.find((p) => p.name === n)?.status, empezado = (n) => ["in_progress", "completed"].includes(va(n));
+  if (empezado("Guardar")) irAlPaso("guardar"); else if (empezado("Leer")) irAlPaso("coche"); else if (pasos.some((p) => p.status !== "queued" && p.status !== "pending")) irAlPaso("preparar");
+  return pasos.find((p) => p.name === "Guardar")?.conclusion === "success";
+}
 const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const pasajero = (e) => ![401, 404].includes(e.estado); // sin conexión, saturación…: se vuelve a intentar
 async function pedirLectura() {
@@ -209,16 +235,19 @@ async function pedirLectura() {
   return p;
 }
 async function esperarLectura(p) {
+  irAlPaso("cola");
   for (let i = 0; ; i++) {
-    if (i === 60) throw new Error("GitHub está tardando. Vuelve a abrir la app en unos minutos.");
+    if (i === 100) throw new Error("GitHub está tardando. Vuelve a abrir la app en unos minutos.");
     let e;
     try { e = await ultimaEjecucion(); } catch (x) { if (!pasajero(x)) throw x; }
     if (e && e.id !== p.antes && e.status === "completed") {
       if (e.conclusion !== "success") throw new Error("La lectura ha fallado. Mira el error en la pestaña Actions de GitHub.");
       break;
     }
+    if (e && e.id !== p.antes) { try { if (await seguirPasos(e.id)) break; } catch { /* solo sirve para la barra */ } }
     await pausa(PAUSA);
   }
+  irAlPaso("recibir");
   // Terminada no significa que GitHub ya entregue el archivo nuevo: se pide hasta que cambie
   for (let i = 0; i < 20; i++) {
     let d;
@@ -233,13 +262,14 @@ async function leerCoche(pendiente = null) {
   if (!cfg.token) return avisar("Para leer desde aquí hace falta el token (Ajustes). También puedes hacerlo en GitHub: Actions → Lectura BYD.");
   const boton = $("leer"), mia = cfg;
   if (boton.disabled) return;
-  boton.disabled = true; boton.textContent = "Leyendo… (de 1 a 2 min)"; boton.classList.add("leyendo"); avisar("");
+  boton.disabled = true; mostrarProgreso(true); avisar("");
   let pantalla = null;
   try { pantalla = await navigator.wakeLock.request("screen"); } catch { /* sin permiso: la pantalla puede apagarse */ }
   try {
     const p = pendiente || await pedirLectura(), d = await esperarLectura(p);
     if (cfg.clave === mia.clave && !ejemplo) {
       await mostrar(d);
+      irAlPaso("fin"); $("barra").style.width = "100%";
       const u = ultimo[0][ultimo[0].length - 1], anterior = p.hora && ultimo[0].find((l) => l.hora_utc === p.hora);
       avisar(u.hora_utc === p.hora ? `Leído, pero BYD sigue dando el dato de ${fecha(u.hora_utc)}. El coche no ha enviado nada más nuevo.`
         : anterior && u.km > anterior.km ? `Lectura guardada: ${num(u.km - anterior.km, 0)} km más. Con el botón + puedes apuntar los kWh y el tiempo.` : "Lectura guardada.");
@@ -247,7 +277,8 @@ async function leerCoche(pendiente = null) {
   } catch (e) { avisar(e.message, true); }
   localStorage.removeItem(PENDIENTE);
   pantalla?.release().catch(() => {});
-  boton.classList.remove("leyendo"); boton.disabled = false; boton.textContent = "Leer el coche ahora";
+  if (progreso.paso === "fin") { clearInterval(progreso.reloj); await pausa(500); }
+  mostrarProgreso(false); boton.disabled = false;
 }
 function seguirLectura() {
   let p; try { p = JSON.parse(localStorage.getItem(PENDIENTE)); } catch { p = null; }
