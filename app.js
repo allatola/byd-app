@@ -92,7 +92,7 @@ function filaViaje(v, cap, completa) {
   f.append(crear("strong", v.gasto === null ? "Carga intermedia" : `${num(v.gasto * cap / v.km)} kWh/100 km`), crear("span", `${num(v.km, 0)} km`)); li.append(f);
   if (!v.manual && !v.resto && v.gasto !== null) li.append(tramo(v.ini.soc, v.fin.soc, "real"));
   if (completa && v.gasto !== null) p.textContent += ` · ${num(v.gasto * cap / 100)} kWh${v.manual ? "" : ` · margen${margen(v, cap)}`}`;
-  if (completa && v.manual?.min > 0) p.textContent += ` · ${duracion(v.manual.min)}, ${num(v.km / v.manual.min * 60, 0)} km/h`;
+  if (completa && v.manual?.min > 0) p.textContent += ` · ${num(v.manual.min / 60, 2)} h, ${num(v.km / v.manual.min * 60, 0)} km/h`;
   li.append(p);
   if (completa && v.manual) {
     const x = crear("button", "Borrar este registro", "plano corto");

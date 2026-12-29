@@ -178,12 +178,12 @@ function fichaVelocidad(obs, mod) {
     for (const p of ps) {
       const zona = nodo("circle", { cx: x(p.vel), cy: y(p.y), r: 14, class: "zona", tabindex: 0, role: "button", "aria-label": `${num(p.vel, 0)} km/h, ${num(p.y)} kWh/100 km` });
       svg.append(nodo("circle", { cx: x(p.vel), cy: y(p.y), r: 5, class: "burbuja" }), zona);
-      zonaActiva(svg, zona, () => g.ver(x(p.vel), y(p.y), fecha(p.t), [["", "Velocidad media", `${num(p.vel, 0)} km/h`], ["real", "Consumo", num(p.y)], ["", "Distancia", `${num(p.km, 0)} km`], ["", "Duración", duracion(p.min)]]), g.quitar);
+      zonaActiva(svg, zona, () => g.ver(x(p.vel), y(p.y), fecha(p.t), [["", "Velocidad media", `${num(p.vel, 0)} km/h`], ["real", "Consumo", num(p.y)], ["", "Distancia", `${num(p.km, 0)} km`], ["", "Tiempo", `${num(p.min / 60, 2)} h`]]), g.quitar);
     }
     c.prepend(svg);
   });
   poner("velocidad", `${num(km / h, 0)} km/h`, tarjeta("Consumo según la velocidad", caja, nota("En kWh/100 km, según los km/h de media del viaje. La línea es lo previsto a 18 °C.")),
-    tarjeta("Tus viajes con duración", fichas([["tope", `${num(km / h, 0)} km/h`, "Velocidad media"], ["rayo", `${num(kwh / h)} kW`, "Potencia media"], ["reloj", duracion(h * 60), "Al volante"], ["ruta", `${num(km, 0)} km`, `En ${ps.length} viajes`]])));
+    tarjeta("Tus viajes con duración", fichas([["tope", `${num(km / h, 0)} km/h`, "Velocidad media"], ["rayo", `${num(kwh / h)} kW`, "Potencia media"], ["reloj", `${num(h, 2)} h`, "Al volante"], ["ruta", `${num(km, 0)} km`, `En ${ps.length} viajes`]])));
 }
 
 // Apuntes inventados para «Ver un ejemplo», con una batería al 95 %
